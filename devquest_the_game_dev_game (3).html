@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevQuest: The Game Dev Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        /* Custom Styles for IDE Vibe and Animations */
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Tailwind slate-900 */
+            color: #e2e8f0; /* Tailwind slate-200 */
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-mono {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Floating text animation for clicks */
+        .floating-text {
+            position: fixed;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            font-weight: bold;
+            z-index: 50;
+            text-shadow: 0px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.2); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+
+        /* Glitch effect for bugs */
+        .glitch-text {
+            animation: glitch 1s linear infinite;
+        }
+
+        @keyframes glitch {
+            2%, 64% { transform: translate(2px,0) skew(0deg); }
+            4%, 60% { transform: translate(-2px,0) skew(0deg); }
+            62% { transform: translate(0,0) skew(5deg); }
+        }
+
+        /* Button Press Effect */
+        .btn-press:active {
+            transform: scale(0.95);
+        }
+
+        .terminal-log p {
+            margin: 0;
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* Toast Notifications */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            animation: slideIn 0.3s ease-out forwards;
+            min-width: 250px;
+        }
+        .toast.hiding {
+            animation: slideOut 0.3s ease-in forwards;
+        }
+        @keyframes slideIn {
+            0% { transform: translateX(100%); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            0% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(100%); opacity: 0; }
+        }
+
+        /* Hacker Theme Overrides */
+        body.hacker-theme {
+            background-color: #000 !important;
+        }
+        body.hacker-theme * {
+            color: #0f0 !important;
+            border-color: #0f0 !important;
+            background-image: none !important;
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+        body.hacker-theme section,
+        body.hacker-theme header,
+        body.hacker-theme button,
+        body.hacker-theme input,
+        body.hacker-theme .border,
+        body.hacker-theme .bg-slate-900,
+        body.hacker-theme .bg-slate-800,
+        body.hacker-theme .bg-slate-700 {
+            background-color: #000 !important;
+            border: 1px solid #0f0 !important;
+        }
+        body.hacker-theme #ui-progress-bar {
+            background-color: #0f0 !important;
+        }
+
+        /* Custom Secret Themes */
+        body.theme-retro { background-color: #2b0057 !important; font-family: 'Courier New', monospace !important; }
+        body.theme-retro section, body.theme-retro header, body.theme-retro .bg-slate-900, body.theme-retro .bg-slate-800, body.theme-retro .bg-slate-700 { background-color: #1a0033 !important; border: 4px solid #ff0055 !important; border-radius: 0 !important; }
+        body.theme-retro button, body.theme-retro .btn-press { background: #00e5ff !important; border: 4px solid #00ffff !important; color: #000 !important; border-radius: 0 !important; box-shadow: 4px 4px 0 #ff0055 !important; font-weight: bold !important; }
+        body.theme-retro * { color: #ffff00 !important; text-shadow: 1px 1px 0 #ff0055 !important; }
+        body.theme-retro input { background: #000 !important; color: #fff !important; }
+        body.theme-retro .text-red-400, body.theme-retro .text-red-500 { color: #ff0055 !important; }
+        body.theme-retro .text-green-400, body.theme-retro .text-green-500 { color: #00ffff !important; }
+
+        body.theme-old { background-color: #008080 !important; font-family: 'Times New Roman', serif !important; }
+        body.theme-old section, body.theme-old header, body.theme-old .bg-slate-900, body.theme-old .bg-slate-800, body.theme-old .bg-slate-700 { background-color: #c0c0c0 !important; border-top: 2px solid #fff !important; border-left: 2px solid #fff !important; border-right: 2px solid #000 !important; border-bottom: 2px solid #000 !important; border-radius: 0 !important; }
+        body.theme-old button, body.theme-old .btn-press { background: #c0c0c0 !important; border-top: 2px solid #fff !important; border-left: 2px solid #fff !important; border-right: 2px solid #000 !important; border-bottom: 2px solid #000 !important; color: #000 !important; border-radius: 0 !important; box-shadow: none !important; }
+        body.theme-old button:active, body.theme-old .btn-press:active { border-top: 2px solid #000 !important; border-left: 2px solid #000 !important; border-right: 2px solid #fff !important; border-bottom: 2px solid #fff !important; }
+        body.theme-old * { color: #000 !important; text-shadow: none !important; box-shadow: none !important; }
+
+        body.theme-neon { background-color: #000 !important; font-family: 'Fira Code', monospace !important; }
+        body.theme-neon section, body.theme-neon header, body.theme-neon .bg-slate-900, body.theme-neon .bg-slate-800, body.theme-neon .bg-slate-700 { background-color: #000 !important; border: 2px solid #0ff !important; box-shadow: 0 0 10px #0ff, inset 0 0 10px #0ff !important; border-radius: 12px !important; }
+        body.theme-neon button, body.theme-neon .btn-press { background: #000 !important; border: 2px solid #f0f !important; box-shadow: 0 0 10px #f0f, inset 0 0 10px #f0f !important; color: #f0f !important; border-radius: 12px !important; }
+        body.theme-neon * { color: #0ff !important; text-shadow: 0 0 5px #0ff !important; background-image: none !important; }
+        body.theme-neon .text-red-400, body.theme-neon .text-red-500 { color: #f00 !important; text-shadow: 0 0 5px #f00 !important; }
+        body.theme-neon .text-green-400, body.theme-neon .text-green-500 { color: #0f0 !important; text-shadow: 0 0 5px #0f0 !important; }
+        body.theme-neon .text-purple-400 { color: #f0f !important; text-shadow: 0 0 5px #f0f !important; }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+    <div id="toast-container"></div>
+
+    <!-- Ascension Terminal Screen -->
+    <div id="ascension-screen" class="hidden fixed inset-0 bg-black z-[200] flex-col items-center justify-center font-mono text-green-500 p-8 overflow-y-auto">
+        <div id="ascension-text" class="text-xl md:text-2xl lg:text-3xl mb-12 whitespace-pre-wrap text-center max-w-4xl min-h-[100px]"></div>
+        
+        <div id="asc-ui-container" class="hidden w-full max-w-6xl flex-col items-center">
+            <div class="text-lg text-green-300 mb-6 font-bold bg-green-950/50 px-4 py-2 border border-green-500/50 rounded">
+                Ascension Points (AP): <span id="ui-ap-count">0</span>
+            </div>
+            
+            <div class="flex gap-4 mb-8">
+                <button id="btn-asc-tab-mults" class="px-6 py-2 border-2 border-green-500 bg-green-900 text-white font-bold rounded">Permanent Multipliers</button>
+                <button id="btn-asc-tab-corp" class="px-6 py-2 border-2 border-green-500/50 text-green-500 font-bold rounded hover:bg-green-900/50">Corp Stuff</button>
+            </div>
+
+            <div id="ascension-choices" class="w-full grid grid-cols-1 md:grid-cols-3 gap-6 opacity-0 transition-opacity duration-1000">
+                <!-- Choices injected here -->
+            </div>
+
+            <div id="ascension-corp" class="hidden w-full grid grid-cols-1 md:grid-cols-5 gap-4 opacity-0 transition-opacity duration-1000">
+                <!-- Corp stuff tiers injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Rename Modal -->
+    <div id="modal-rename" class="hidden fixed inset-0 bg-black/80 z-[100] flex justify-center items-center backdrop-blur-sm">
+        <div class="bg-slate-900 border border-slate-700 p-6 rounded-xl shadow-2xl w-80 flex flex-col gap-4">
+            <h2 class="text-lg font-bold text-white">Name Your Studio</h2>
+            <input type="text" id="input-studio-name" class="bg-slate-800 border border-slate-600 text-white px-3 py-2 rounded focus:outline-none focus:border-blue-500 transition-colors" placeholder="e.g. Pixel Forge" maxlength="20">
+            <div class="flex justify-end gap-2 mt-2">
+                <button id="btn-cancel-rename" class="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors">Cancel</button>
+                <button id="btn-confirm-rename" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded text-sm font-bold shadow transition-colors">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pixel Panic Link Modal -->
+    <div id="modal-pixel-panic" class="hidden fixed inset-0 bg-black/90 z-[250] flex justify-center items-center backdrop-blur-md">
+        <div class="bg-slate-900 border-2 border-red-500 p-8 rounded-xl shadow-[0_0_30px_rgba(239,68,68,0.5)] flex flex-col items-center gap-6 text-center max-w-md mx-4">
+            <h2 class="text-3xl font-bold text-white animate-pulse">Pixel Panic!</h2>
+            <p class="text-slate-300">You discovered a secret link to another game!</p>
+            <a href="https://pixelpanicc.netlify.app/" target="_blank" class="text-2xl font-bold text-red-400 hover:text-red-300 underline transition-colors break-all">
+                https://pixelpanicc.netlify.app/
+            </a>
+            <button id="btn-close-pixel-panic" class="mt-4 px-8 py-3 bg-red-600 hover:bg-red-500 text-white rounded-lg font-bold shadow-lg transition-colors">Close</button>
+        </div>
+    </div>
+
+    <!-- Header / Top Bar -->
+    <header class="bg-slate-900 border-b border-slate-700 p-4 shadow-md flex flex-col md:flex-row justify-between items-center z-10">
+        <div class="flex items-center gap-3 mb-2 md:mb-0">
+            <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-xl shadow-[0_0_15px_rgba(37,99,235,0.5)]">
+                🚀
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-xl font-bold text-white tracking-tight" id="ui-studio-name">The Studio</h1>
+                    <button id="btn-edit-studio" class="text-xs text-slate-400 hover:text-white transition-colors" title="Rename Studio">✏️</button>
+                </div>
+                <div class="flex items-center gap-2 mt-0.5">
+                    <p class="text-xs text-slate-400 font-mono">v2.0.0 // Mega Studio</p>
+                    <button id="btn-save" class="text-[10px] bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-0.5 rounded border border-slate-600 transition-colors shadow-sm">Save Game</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4 md:gap-6 bg-slate-800 p-2 px-6 rounded-xl border border-slate-700 shadow-inner justify-center">
+            <div class="text-center">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">Money</p>
+                <p class="text-xl font-bold text-green-400" id="ui-money">$0</p>
+            </div>
+            <div class="w-px bg-slate-600"></div>
+            <div class="text-center">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">Fans</p>
+                <p class="text-xl font-bold text-purple-400" id="ui-fans">0 👥</p>
+            </div>
+            <div class="w-px bg-slate-600 hidden md:block"></div>
+            <div class="text-center hidden md:block">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">Research</p>
+                <p class="text-xl font-bold text-cyan-400" id="ui-rp">0 🧪</p>
+            </div>
+            <div class="w-px bg-slate-600 hidden lg:block"></div>
+            <div class="text-center hidden lg:block">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">Stock</p>
+                <p class="text-xl font-bold text-blue-400" id="ui-stock">N/A</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- Left Column: The Editor (Coding & Debugging) -->
+        <section class="w-full md:w-1/3 bg-slate-800 border-r border-slate-700 flex flex-col relative">
+            <div class="p-3 bg-slate-900 border-b border-slate-700 flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                <span class="text-xs text-slate-400 font-mono ml-2">main.js - Workspace</span>
+            </div>
+            
+            <div class="p-6 flex-1 flex flex-col justify-center items-center gap-8 relative overflow-hidden">
+                <!-- Current Project Stats -->
+                <div class="w-full bg-slate-900 rounded-xl p-4 border border-slate-700 shadow-lg text-center">
+                    <h2 class="text-lg font-semibold text-slate-300 mb-4">Current Project</h2>
+                    <div class="flex justify-around items-center">
+                        <div class="flex flex-col items-center">
+                            <span class="text-3xl font-mono text-blue-400" id="ui-loc">0</span>
+                            <span class="text-sm text-slate-500">Lines of Code</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span class="text-3xl font-mono text-red-400" id="ui-bugs">0</span>
+                            <span class="text-sm text-slate-500">Bugs</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Bar for minimum release -->
+                    <div class="mt-6">
+                        <div class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Progress to Release</span>
+                            <span id="ui-progress-text">0 / 50 LOC</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-2">
+                            <div class="bg-blue-500 h-2 rounded-full transition-all duration-300 ease-out" id="ui-progress-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="w-full flex flex-col gap-4 z-10">
+                    <button id="btn-code" class="btn-press w-full py-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 rounded-xl text-white font-bold text-xl shadow-[0_4px_15px_rgba(37,99,235,0.4)] flex items-center justify-center gap-2 border border-blue-400/30 transition-colors">
+                        💻 Write Code <span class="text-xs font-normal bg-black/20 px-2 py-1 rounded">Click</span>
+                    </button>
+                    
+                    <button id="btn-debug" class="btn-press w-full py-3 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 rounded-xl text-white font-bold text-lg shadow-[0_4px_15px_rgba(220,38,38,0.4)] flex items-center justify-center gap-2 border border-red-400/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        Squash Bugs
+                    </button>
+
+                    <button id="btn-omni" class="hidden btn-press w-full py-4 bg-gradient-to-r from-purple-600 to-purple-800 hover:from-purple-500 hover:to-purple-700 rounded-xl text-white font-bold text-xl shadow-[0_4px_15px_rgba(168,85,247,0.4)] flex items-center justify-center gap-2 border border-purple-400/30 transition-colors">
+                        🔮 Omni-Code & Fix <span class="text-xs font-normal bg-black/20 px-2 py-1 rounded">Click</span>
+                    </button>
+
+                    <button id="btn-ascend" class="hidden btn-press w-full py-3 bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 rounded-xl text-white font-bold text-lg shadow-[0_4px_15px_rgba(245,158,11,0.4)] flex items-center justify-center gap-2 border border-yellow-300/50 transition-all animate-pulse">
+                        🌟 Sell Studio (Ascend)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Middle Column: Project Management & Terminal -->
+        <section class="w-full md:w-1/3 bg-slate-900 flex flex-col border-r border-slate-700">
+            
+            <!-- Tabs Header -->
+            <div class="flex border-b border-slate-700 bg-slate-900 flex-shrink-0 overflow-x-auto">
+                <button id="tab-btn-project" class="flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-blue-400 border-b-2 border-blue-500 bg-slate-800/50">Workspace</button>
+                <button id="tab-btn-releases" class="flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-slate-400 hover:bg-slate-800 transition-colors relative">
+                    Releases
+                    <span id="hack-alert" class="hidden absolute top-3 right-2 w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,1)]"></span>
+                </button>
+                <button id="tab-btn-servers" class="flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-slate-400 hover:bg-slate-800 transition-colors">Servers</button>
+                <button id="tab-btn-corp" class="flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-slate-400 hover:bg-slate-800 transition-colors">Corp</button>
+                <button id="tab-btn-announce" class="flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-slate-400 hover:bg-slate-800 transition-colors">Announce</button>
+                <button id="tab-btn-research" class="flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-slate-400 hover:bg-slate-800 transition-colors">R&D</button>
+                <button id="tab-btn-rivals" class="flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-slate-400 hover:bg-slate-800 transition-colors">Rivals</button>
+                <button id="tab-btn-awards" class="flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-slate-400 hover:bg-slate-800 transition-colors relative">
+                    Awards
+                    <span id="awards-badge" class="hidden absolute top-3 right-2 w-2 h-2 rounded-full bg-yellow-500 shadow-[0_0_8px_rgba(234,179,8,1)]"></span>
+                </button>
+                <button id="tab-btn-style" class="flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-slate-400 hover:bg-slate-800 transition-colors">Style</button>
+                <button id="tab-btn-other" class="hidden flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-purple-400 hover:bg-slate-800 transition-colors">Other Studio</button>
+            </div>
+
+            <!-- Project View -->
+            <div id="view-project" class="flex flex-col flex-1 overflow-hidden">
+                <!-- Release Area -->
+                <div class="p-6 border-b border-slate-700 bg-slate-800/50">
+                    <h2 class="text-xl font-bold mb-2">Publish Game</h2>
+                    <p class="text-sm text-slate-400 mb-4">Turn your code into cash and fans. Bugs will heavily penalize your reviews and sales!</p>
+                    
+                    <button id="btn-release" class="btn-press w-full py-4 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 rounded-xl text-white font-bold text-xl shadow-[0_4px_15px_rgba(16,185,129,0.4)] flex items-center justify-center gap-2 border border-green-400/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed">
+                        🚀 Release to Market
+                    </button>
+                    <p id="release-warning" class="text-xs text-red-400 mt-2 text-center hidden">Need at least 50 LOC to release!</p>
+                </div>
+
+                <!-- Terminal / Log -->
+                <div class="flex-1 flex flex-col p-4 overflow-hidden">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider font-mono">Console output</h3>
+                        <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                    </div>
+                    <div id="terminal-log" class="flex-1 bg-black/50 rounded-lg p-3 overflow-y-auto font-mono text-sm text-slate-300 terminal-log flex flex-col gap-1 border border-slate-700">
+                        <p class="text-blue-400">> System initialized.</p>
+                        <p class="text-slate-400">> Welcome to DevQuest. Start writing code to build your first game.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Releases View -->
+            <div id="view-releases" class="hidden flex-col flex-1 overflow-y-auto bg-slate-800/30 p-4 gap-3">
+                <!-- Games injected here -->
+            </div>
+
+            <!-- Servers View -->
+            <div id="view-servers" class="hidden flex-col flex-1 overflow-y-auto bg-slate-800/30 p-4 gap-4">
+                <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl">
+                    <h2 class="text-xl font-bold text-blue-400 mb-2">Server Infrastructure</h2>
+                    <p class="text-sm text-slate-400 mb-4">Servers provide passive compute power, boosting your code generation and game revenue scaling.</p>
+                    <div class="flex justify-between items-center bg-slate-800 p-3 rounded-lg mb-4 border border-slate-700">
+                        <span class="text-slate-300">Active Servers:</span>
+                        <span class="text-xl font-mono text-blue-300" id="ui-servers-count">0</span>
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-800 p-3 rounded-lg mb-4 border border-slate-700">
+                        <span class="text-slate-300">Global Code & Rev Boost:</span>
+                        <span class="text-xl font-mono text-green-300" id="ui-servers-boost">+0%</span>
+                    </div>
+                    <button id="btn-buy-server" class="btn-press w-full py-3 bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-600 hover:to-indigo-600 rounded-lg text-white font-bold transition-colors shadow-lg border border-blue-500/30">
+                        Buy Server (<span id="ui-server-cost">$5,000</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Corporate View -->
+            <div id="view-corporate" class="hidden flex-col flex-1 overflow-y-auto bg-slate-800/30 p-4 gap-4">
+                <div id="corp-private" class="bg-slate-900 border border-slate-700 p-6 rounded-xl text-center shadow-lg">
+                    <div class="text-4xl mb-4">🏛️</div>
+                    <h2 class="text-2xl font-bold text-purple-400 mb-2">Initial Public Offering</h2>
+                    <p class="text-sm text-slate-400 mb-6">Go public to raise massive capital. Requires 5,000 Fans and $10,000. You will sell 20% of your company to shareholders.</p>
+                    <button id="btn-ipo" class="btn-press w-full py-3 bg-gradient-to-r from-purple-700 to-fuchsia-700 hover:from-purple-600 hover:to-fuchsia-600 rounded-lg text-white font-bold transition-colors shadow-[0_0_15px_rgba(168,85,247,0.3)] border border-purple-500/30">
+                        Go Public (IPO)
+                    </button>
+                </div>
+                <div id="corp-public" class="hidden bg-slate-900 border border-slate-700 p-4 rounded-xl flex-col gap-4 shadow-lg">
+                    <h2 class="text-xl font-bold text-purple-400 mb-2 border-b border-slate-700 pb-2">Shareholder Management</h2>
+                    <div class="flex justify-between items-center bg-slate-800 p-3 rounded-lg border border-slate-700">
+                        <span class="text-slate-300">Your Equity:</span>
+                        <span class="text-2xl font-bold text-white" id="ui-equity">100%</span>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">Shareholders take a cut of your release revenue equal to their equity ownership. Selling shares gives immediate cash based on your company valuation.</p>
+                    
+                    <div class="flex gap-3 mt-2">
+                        <button id="btn-sell-shares" class="flex-1 btn-press py-3 bg-slate-700 hover:bg-slate-600 rounded-lg text-red-400 font-bold text-sm border border-slate-600 transition-colors">
+                            Sell 5% Equity
+                        </button>
+                        <button id="btn-buy-shares" class="flex-1 btn-press py-3 bg-slate-700 hover:bg-slate-600 rounded-lg text-green-400 font-bold text-sm border border-slate-600 transition-colors">
+                            Buyback 5%
+                        </button>
+                    </div>
+                    <p class="text-xs text-center text-slate-500" id="ui-valuation">Current Valuation: $0</p>
+                </div>
+            </div>
+
+            <!-- Announcements View -->
+            <div id="view-announce" class="hidden flex-col flex-1 overflow-y-auto bg-slate-800/30 p-4 gap-4">
+                <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold text-blue-400 mb-2">Community Announcements</h2>
+                    <p class="text-sm text-slate-400 mb-4">Interact with your fanbase. Bonuses apply to your <b>next release</b> and then reset.</p>
+                    
+                    <div class="flex justify-between items-center bg-slate-800 p-3 rounded-lg mb-4 border border-slate-700">
+                        <span class="text-slate-300">Pending Release Bonuses:</span>
+                        <div class="text-right">
+                            <div class="text-sm font-bold text-purple-400" id="ui-bonus-fans">+0% Fans</div>
+                            <div class="text-sm font-bold text-green-400" id="ui-bonus-rev">+0% Revenue</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-3">
+                        <button id="btn-hype" class="btn-press relative overflow-hidden w-full py-3 bg-slate-700 hover:bg-slate-600 rounded-lg text-purple-300 font-bold border border-purple-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <div class="relative z-10 flex flex-col items-center">
+                                <span>🔥 Hype Game</span>
+                                <span class="text-xs font-normal text-slate-400">Boosts Fans on release. (30s Cooldown)</span>
+                            </div>
+                        </button>
+                        
+                        <button id="btn-test" class="btn-press relative overflow-hidden w-full py-3 bg-slate-700 hover:bg-slate-600 rounded-lg text-blue-300 font-bold border border-blue-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <div class="relative z-10 flex flex-col items-center">
+                                <span>🧪 Beta Testing</span>
+                                <span class="text-xs font-normal text-slate-400">Massively boosts Fans & Money on release. (60s Cooldown)</span>
+                            </div>
+                        </button>
+
+                        <button id="btn-desp" class="btn-press relative overflow-hidden w-full py-3 bg-slate-700 hover:bg-slate-600 rounded-lg text-red-300 font-bold border border-red-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <div class="relative z-10 flex flex-col items-center">
+                                <span>🙏 Desperation</span>
+                                <span class="text-xs font-normal text-slate-400">Fans donate cash & fix 50% of current bugs. (120s Cooldown)</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Research View -->
+            <div id="view-research" class="hidden flex-col flex-1 overflow-y-auto bg-slate-800/30 p-4 gap-4">
+                <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold text-cyan-400 mb-2">R&D Laboratory</h2>
+                    <p class="text-sm text-slate-400 mb-4">Convert massive amounts of money into Research Points (RP) to unlock permanent, infinitely scaling multipliers.</p>
+                    
+                    <button id="btn-buy-rp" class="btn-press w-full py-4 bg-gradient-to-r from-cyan-700 to-blue-700 hover:from-cyan-600 hover:to-blue-600 rounded-xl text-white font-bold text-lg shadow-[0_4px_15px_rgba(6,182,212,0.4)] flex items-center justify-center gap-2 border border-cyan-400/30 transition-all mb-6">
+                        🧪 Extract 1 RP (Cost: <span id="ui-rp-cost">$1,000,000</span>)
+                    </button>
+
+                    <div class="space-y-3">
+                        <h3 class="font-bold text-slate-300 border-b border-slate-700 pb-1">Infinite Tech Tree</h3>
+                        
+                        <div class="flex justify-between items-center bg-slate-800 p-3 rounded-lg border border-slate-700">
+                            <div>
+                                <div class="font-bold text-blue-300">Algorithmic Efficiency</div>
+                                <div class="text-xs text-slate-400">Current: x<span id="ui-tech-code-mult">1.00</span> Code Speed</div>
+                            </div>
+                            <button id="btn-tech-code" class="bg-cyan-700 hover:bg-cyan-600 text-white px-3 py-1 rounded text-sm font-bold transition-colors">Upgrade (1 RP)</button>
+                        </div>
+
+                        <div class="flex justify-between items-center bg-slate-800 p-3 rounded-lg border border-slate-700">
+                            <div>
+                                <div class="font-bold text-green-300">Monetization AI</div>
+                                <div class="text-xs text-slate-400">Current: x<span id="ui-tech-rev-mult">1.00</span> Game Revenue</div>
+                            </div>
+                            <button id="btn-tech-rev" class="bg-cyan-700 hover:bg-cyan-600 text-white px-3 py-1 rounded text-sm font-bold transition-colors">Upgrade (1 RP)</button>
+                        </div>
+
+                        <div class="flex justify-between items-center bg-slate-800 p-3 rounded-lg border border-slate-700">
+                            <div>
+                                <div class="font-bold text-red-300">Automated QA Overlord</div>
+                                <div class="text-xs text-slate-400">Current: x<span id="ui-tech-bug-mult">1.00</span> Bug Fix Speed</div>
+                            </div>
+                            <button id="btn-tech-bug" class="bg-cyan-700 hover:bg-cyan-600 text-white px-3 py-1 rounded text-sm font-bold transition-colors">Upgrade (1 RP)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rivals View -->
+            <div id="view-rivals" class="hidden flex-col flex-1 overflow-y-auto bg-slate-800/30 p-4 gap-4">
+                <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold text-emerald-400 mb-2">Corporate Acquisitions</h2>
+                    <p class="text-sm text-slate-400 mb-4">Buy out competitor studios to absorb their passive income and fan growth forever.</p>
+                    
+                    <div class="flex justify-between items-center bg-slate-800 p-3 rounded-lg mb-4 border border-emerald-700/30 text-emerald-300 text-sm">
+                        <span>Total Passive Income: <b id="ui-rival-rev">+$0/sec</b></span>
+                        <span>Passive Fan Growth: <b id="ui-rival-fans">+0/sec</b></span>
+                    </div>
+
+                    <div id="rivals-list" class="space-y-3">
+                        <!-- Rival studios injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Awards View -->
+            <div id="view-awards" class="hidden flex-col flex-1 overflow-y-auto bg-slate-800/30 p-4 gap-4">
+                <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold text-yellow-400 mb-2 flex items-center gap-2">🏆 Achievements</h2>
+                    <p class="text-sm text-slate-400 mb-4">Unlock milestones to build your legacy. Unlocked: <span id="ui-unlocked-awards">0</span></p>
+                    <div id="awards-list" class="grid grid-cols-1 gap-3">
+                        <!-- Achievements injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Style View -->
+            <div id="view-style" class="hidden flex-col flex-1 overflow-y-auto bg-slate-800/30 p-4 gap-4">
+                <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold text-pink-400 mb-2 flex items-center gap-2">🎨 Studio Styling</h2>
+                    <p class="text-sm text-slate-400 mb-4">Customize the look and feel of your dev environment. Try renaming your studio to secret passwords to unlock special themes!</p>
+                    <div id="style-grid" class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <!-- Theme buttons injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Other Studio View -->
+            <div id="view-other" class="hidden flex-col flex-1 overflow-y-auto bg-slate-800/30 p-4 gap-4">
+                <div class="bg-slate-900 border border-purple-500/50 p-6 rounded-xl shadow-lg text-center h-full flex flex-col justify-center">
+                    <h2 class="text-2xl font-bold text-purple-400 mb-2">Subsidiary Studio</h2>
+                    <p class="text-sm text-slate-400 mb-6">Your alternate studio is generating cash passively. Collect it here!</p>
+                    
+                    <div class="text-4xl font-bold text-green-400 mb-6" id="ui-other-cash">$0</div>
+                    
+                    <button id="btn-collect-other" class="btn-press w-full py-4 bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-500 hover:to-emerald-600 rounded-xl text-white font-bold text-xl shadow-[0_4px_15px_rgba(16,185,129,0.4)] transition-colors border border-green-400/30">
+                        💰 Collect Cash
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Upgrades & Store -->
+        <section class="w-full md:w-1/3 bg-slate-800 flex flex-col">
+            <div class="p-4 border-b border-slate-700 bg-slate-900 shadow-sm z-10 flex flex-col gap-3">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        🛒 Dev Store
+                    </h2>
+                    <p class="text-sm text-slate-400">Upgrade your setup and hire help.</p>
+                </div>
+                <!-- Store Tabs -->
+                <div class="flex bg-slate-800 rounded-lg overflow-hidden border border-slate-700">
+                    <button id="tab-store-clicks" class="flex-1 py-1.5 text-xs font-bold text-blue-400 bg-slate-700">Clicks</button>
+                    <button id="tab-store-people" class="flex-1 py-1.5 text-xs font-bold text-slate-400 hover:bg-slate-700/50 transition-colors">People</button>
+                    <button id="tab-store-machine" class="flex-1 py-1.5 text-xs font-bold text-slate-400 hover:bg-slate-700/50 transition-colors">Machine</button>
+                </div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto p-4 space-y-3" id="upgrades-container">
+                <!-- Upgrades will be injected here via JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Game Logic -->
+    <script type="module">
+        // --- FIREBASE IMPORTS & SETUP ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        
+        let app, db, auth, userId = null;
+
+        if (firebaseConfig) {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+        }
+
+        async function initCloudSave() {
+            if (!auth) return;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                userId = auth.currentUser?.uid;
+                
+                if (userId) {
+                    await loadGame();
+                    // Auto-save every 30 seconds
+                    setInterval(() => saveGame(true), 30000);
+                }
+            } catch (error) {
+                console.error("Firebase Auth Error:", error);
+                logConsole("Failed to connect to cloud services.", "text-red-500");
+            }
+        }
+
+        async function saveGame(isAuto = false) {
+            if (!userId || !db) return;
+            
+            const btnSave = document.getElementById('btn-save');
+            if(btnSave) btnSave.textContent = "Saving...";
+
+            try {
+                const saveRef = doc(db, 'artifacts', appId, 'users', userId, 'saveData', 'gameState');
+                const upgradeCounts = {};
+                for (const key in upgrades) {
+                    upgradeCounts[key] = upgrades[key].count;
+                }
+                
+                await setDoc(saveRef, {
+                    state: state,
+                    upgrades: upgradeCounts
+                });
+                
+                if (!isAuto) logConsole("Game manually saved to cloud.", "text-green-400 font-bold");
+            } catch (error) {
+                console.error("Firebase Save Error:", error);
+                if (!isAuto) logConsole("Cloud save failed.", "text-red-500");
+            } finally {
+                if(btnSave) {
+                    setTimeout(() => btnSave.textContent = "Save Game", 1000);
+                }
+            }
+        }
+
+        async function loadGame() {
+            if (!userId || !db) return;
+            try {
+                const saveRef = doc(db, 'artifacts', appId, 'users', userId, 'saveData', 'gameState');
+                const docSnap = await getDoc(saveRef);
+                
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (data.state) {
+                        // Merge saved state to preserve new variable updates in the future
+                        Object.assign(state, data.state);
+                        // Ensure ascension object exists for older saves
+                        if (!state.ascension) state.ascension = { codeMult: 1, revMult: 1, bugMult: 1, fanMult: 1 };
+                        if (!state.corpTiers) {
+                            state.corpTiers = [false, false, false, false, false];
+                            state.ap = 0;
+                            state.otherStudioCash = 0;
+                        }
+                    }
+                    if (data.upgrades) {
+                        for (const key in data.upgrades) {
+                            if (upgrades[key]) {
+                                upgrades[key].count = data.upgrades[key];
+                            }
+                        }
+                    }
+                    if (state.currentTheme) applyTheme(state.currentTheme);
+                    logConsole("Cloud save loaded successfully!", "text-green-400 font-bold");
+                    updateUI();
+                    renderUpgrades();
+                    renderReleases();
+                }
+            } catch (error) {
+                console.error("Firebase Load Error:", error);
+                logConsole("Failed to load cloud save.", "text-red-500");
+            }
+        }
+
+        // --- AUDIO SYSTEM ---
+        let audioInitialized = false;
+        const synths = {};
+
+        function setupSynths() {
+            synths.code = new Tone.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.0, release: 0.1 } }).toDestination();
+            synths.code.volume.value = -15;
+
+            synths.squash = new Tone.MembraneSynth().toDestination();
+            synths.squash.volume.value = -10;
+
+            synths.success = new Tone.PolySynth(Tone.Synth).toDestination();
+            synths.success.volume.value = -12;
+
+            synths.alert = new Tone.Synth({ oscillator: { type: "sawtooth" }, envelope: { attack: 0.05, decay: 0.2, sustain: 0.2, release: 0.2 } }).toDestination();
+            synths.alert.volume.value = -15;
+            
+            synths.buy = new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.01, decay: 0.4, sustain: 0, release: 0.1 }}).toDestination();
+            synths.buy.volume.value = -8;
+            
+            synths.error = new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { attack: 0.05, decay: 0.2, sustain: 0, release: 0.1 }}).toDestination();
+            synths.error.volume.value = -8;
+
+            synths.tech = new Tone.FMSynth({ harmonicity: 3, modulationIndex: 10, oscillator: { type: "sine" }, envelope: { attack: 0.1, decay: 0.2, sustain: 0.1, release: 0.5 } }).toDestination();
+            synths.tech.volume.value = -10;
+
+            synths.acquire = new Tone.MetalSynth({ frequency: 200, envelope: { attack: 0.01, decay: 0.5, release: 0.2 }, harmonicity: 5.1, modulationIndex: 32, resonance: 4000, octaves: 1.5 }).toDestination();
+            synths.acquire.volume.value = -12;
+        }
+
+        async function initAudio() {
+            if (!audioInitialized) {
+                await Tone.start();
+                setupSynths();
+                audioInitialized = true;
+            }
+        }
+        document.body.addEventListener('click', initAudio, { once: true });
+
+        function playSound(type) {
+            if (!audioInitialized) return;
+            try {
+                const now = Tone.now();
+                switch(type) {
+                    case 'code':
+                        synths.code.triggerAttackRelease("C5", "32n", now);
+                        break;
+                    case 'squash':
+                        synths.squash.triggerAttackRelease("C2", "8n", now);
+                        break;
+                    case 'release':
+                        synths.success.triggerAttackRelease(["C4", "E4", "G4", "C5"], "8n", now);
+                        break;
+                    case 'hack':
+                        synths.alert.triggerAttackRelease("C3", "16n", now);
+                        synths.alert.triggerAttackRelease("C3", "16n", now + 0.2);
+                        break;
+                    case 'buy':
+                        // Randomize pitch slightly for variety on massive buys
+                        const notes = ["C5", "E5", "G5", "A5", "C6"];
+                        synths.buy.triggerAttackRelease(notes[Math.floor(Math.random() * notes.length)], "16n", now);
+                        break;
+                    case 'error':
+                        synths.error.triggerAttackRelease("C3", "8n", now);
+                        break;
+                    case 'tech':
+                        synths.tech.triggerAttackRelease("E4", "8n", now);
+                        synths.tech.triggerAttackRelease("A4", "8n", now + 0.1);
+                        break;
+                    case 'acquire':
+                        synths.acquire.triggerAttackRelease("32n", now);
+                        synths.success.triggerAttackRelease(["G3", "B3", "D4"], "8n", now);
+                        break;
+                }
+            } catch (e) {}
+        }
+
+        // --- GAME STATE ---
+        const state = {
+            studioName: "The Studio",
+            money: 0,
+            fans: 0,
+            loc: 0,
+            bugs: 0,
+            gamesReleased: 0,
+            releasedGames: [],
+            
+            // Stats modified by upgrades
+            clickPower: 1,      // LOC per click
+            debugPower: 1,      // Bugs fixed per click
+            idleLoc: 0,         // LOC per second
+            idleDebug: 0,       // Bug fixes per second
+            idleHackFix: 0,     // Hack fixes per second
+            bugChance: 0.15,    // 15% chance to create a bug per LOC written
+            revenueMultiplier: 1,
+
+            minLocToRelease: 50,
+
+            // Server & Corporate State
+            servers: 0,
+            serverCost: 5000,
+            isPublic: false,
+            equity: 100,
+            stockPrice: 10.00,
+
+            // Announcements State
+            bonusFansMult: 0, // Percentage boost
+            bonusRevMult: 0,  // Percentage boost
+            cdHype: 0,
+            cdTest: 0,
+            cdDesp: 0,
+
+            // New: Research State
+            rp: 0,
+            rpCost: 1000000,
+            techCodeMult: 1,
+            techRevMult: 1,
+            techBugMult: 1,
+
+            // New: Rivals State
+            acquiredRevPerSec: 0,
+            acquiredFansPerSec: 0,
+            studiosAcquired: 0,
+
+            // New State for Achievements & Tracking
+            stats: {
+                totalLoc: 0,
+                totalBugsFixed: 0,
+                totalMoneyEarned: 0,
+                totalFansPeak: 0
+            },
+            // Ascension Multipliers
+            ascension: { codeMult: 1, revMult: 1, bugMult: 1, fanMult: 1 },
+            unlockedAchievements: [],
+            unlockedThemes: [],
+            currentTheme: 'default',
+            hackerMode: false,
+            
+            // New Corp Stuff
+            ap: 0,
+            corpTiers: [false, false, false, false, false],
+            otherStudioCash: 0
+        };
+
+        // --- FORMATTING UTILS ---
+        const formatMoney = (num) => {
+            if (num >= 1e15) return '$' + (num / 1e15).toFixed(2) + 'Q';
+            if (num >= 1e12) return '$' + (num / 1e12).toFixed(2) + 'T';
+            if (num >= 1e9) return '$' + (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return '$' + (num / 1e6).toFixed(2) + 'M';
+            return '$' + Math.floor(num).toLocaleString();
+        }
+        const formatNumber = (num) => {
+            if (num >= 1e15) return (num / 1e15).toFixed(2) + 'Q';
+            if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            return Math.floor(num).toLocaleString();
+        }
+
+        // --- UPGRADES DATA ---
+        const upgrades = {
+            energyDrink: {
+                id: 'energyDrink', name: "Energy Drinks", desc: "+1 Code per click", icon: "🥫", baseCost: 20, costMult: 1.5, count: 0, category: 'clicks', apply: () => state.clickPower += 1
+            },
+            mechKeyboard: {
+                id: 'mechKeyboard', name: "Mech Keyboard", desc: "+5 Code per click", icon: "⌨️", baseCost: 150, costMult: 1.6, count: 0, category: 'clicks', apply: () => state.clickPower += 5
+            },
+            rubberDuck: {
+                id: 'rubberDuck', name: "Rubber Duck", desc: "+1 Bug fixed per click", icon: "🦆", baseCost: 50, costMult: 1.5, count: 0, category: 'clicks', apply: () => state.debugPower += 1
+            },
+            stackOverflow: {
+                id: 'stackOverflow', name: "StackOverflow Pro", desc: "+5 Bugs fixed per click", icon: "🔍", baseCost: 300, costMult: 1.6, count: 0, category: 'clicks', apply: () => state.debugPower += 5
+            },
+            intern: {
+                id: 'intern', name: "Hire Intern", desc: "Writes 1 LOC / sec (Makes bugs too!)", icon: "🧑‍🎓", baseCost: 100, costMult: 1.3, count: 0, category: 'people', apply: () => state.idleLoc += 1
+            },
+            seniorDev: {
+                id: 'seniorDev', name: "Senior Developer", desc: "Writes 10 LOC / sec", icon: "🧙‍♂️", baseCost: 1000, costMult: 1.4, count: 0, category: 'people', apply: () => state.idleLoc += 10
+            },
+            qaTester: {
+                id: 'qaTester', name: "QA Tester", desc: "Fixes 1 Bug / sec automatically", icon: "🕵️", baseCost: 250, costMult: 1.4, count: 0, category: 'people', apply: () => state.idleDebug += 1
+            },
+            autoTests: {
+                id: 'autoTests', name: "Automated Testing", desc: "Fixes 5 Bugs / sec automatically", icon: "🤖", baseCost: 800, costMult: 1.5, count: 0, category: 'machine', apply: () => state.idleDebug += 5
+            },
+            marketing: {
+                id: 'marketing', name: "Marketing Ads", desc: "Increases game revenue by 20%", icon: "📈", baseCost: 500, costMult: 2.0, count: 0, category: 'people', apply: () => state.revenueMultiplier += 0.2
+            },
+            espresso: {
+                id: 'espresso', name: "Espresso Machine", desc: "+3 Code per click", icon: "☕", baseCost: 350, costMult: 1.6, count: 0, category: 'clicks', apply: () => state.clickPower += 3
+            },
+            aiCopilot: {
+                id: 'aiCopilot', name: "AI Code Assistant", desc: "+20 Code per click", icon: "🧠", baseCost: 2500, costMult: 1.7, count: 0, category: 'clicks', apply: () => state.clickPower += 20
+            },
+            agileMethod: {
+                id: 'agileMethod', name: "Agile Coach", desc: "+3 Idle Bug Fix / sec", icon: "🏃", baseCost: 1500, costMult: 1.5, count: 0, category: 'people', apply: () => state.idleDebug += 3
+            },
+            leadDev: {
+                id: 'leadDev', name: "Lead Developer", desc: "+50 Code / sec", icon: "👨‍💻", baseCost: 5000, costMult: 1.4, count: 0, category: 'people', apply: () => state.idleLoc += 50
+            },
+            outsourceTeam: {
+                id: 'outsourceTeam', name: "Outsource Team", desc: "+200 Code / sec (+Bugs!)", icon: "🌍", baseCost: 25000, costMult: 1.3, count: 0, category: 'people', apply: () => { 
+                    state.idleLoc += 200; 
+                    state.bugChance += 0.02; 
+                }
+            },
+            bugTeam: {
+                id: 'bugTeam', name: "Bug Team", desc: "Dedicated squad. Fixes 400 Bugs / sec", icon: "🛡️", baseCost: 25000, costMult: 1.3, count: 0, category: 'people', apply: () => state.idleDebug += 400
+            },
+            securityTeam: {
+                id: 'securityTeam', name: "Security Team", desc: "Cybersec squad. Fixes 400 Hacks / sec", icon: "🔒", baseCost: 25000, costMult: 1.3, count: 0, category: 'people', apply: () => state.idleHackFix += 400
+            },
+            // --- NEW MASSIVE UPGRADE EXPANSION ---
+            dualMonitors: { id: 'dualMonitors', name: "Dual Monitors", desc: "+10 Code per click", icon: "🖥️", baseCost: 1500, costMult: 1.6, count: 0, category: 'clicks', apply: () => state.clickPower += 10 },
+            standingDesk: { id: 'standingDesk', name: "Standing Desk", desc: "+15 Code per click", icon: "🪑", baseCost: 3500, costMult: 1.6, count: 0, category: 'clicks', apply: () => state.clickPower += 15 },
+            quantumCpu: { id: 'quantumCpu', name: "Quantum CPU", desc: "+100 Code per click", icon: "🎛️", baseCost: 50000, costMult: 1.8, count: 0, category: 'clicks', apply: () => state.clickPower += 100 },
+            neuralLink: { id: 'neuralLink', name: "Neural Interface", desc: "+500 Code per click", icon: "🧠", baseCost: 250000, costMult: 2.0, count: 0, category: 'clicks', apply: () => state.clickPower += 500 },
+            hologramIDE: { id: 'hologramIDE', name: "Hologram IDE", desc: "+2000 Code per click", icon: "🕶️", baseCost: 1000000, costMult: 2.2, count: 0, category: 'clicks', apply: () => state.clickPower += 2000 },
+            proLinter: { id: 'proLinter', name: "Pro Linter", desc: "+10 Bug fix per click", icon: "🧹", baseCost: 2000, costMult: 1.5, count: 0, category: 'clicks', apply: () => state.debugPower += 10 },
+            aiDebugger: { id: 'aiDebugger', name: "AI Debugger", desc: "+50 Bug fix per click", icon: "🤖", baseCost: 20000, costMult: 1.6, count: 0, category: 'clicks', apply: () => state.debugPower += 50 },
+            timeMachine: { id: 'timeMachine', name: "Undo Time Machine", desc: "+500 Bug fix per click", icon: "⏳", baseCost: 500000, costMult: 1.8, count: 0, category: 'clicks', apply: () => state.debugPower += 500 },
+            juniorDev: { id: 'juniorDev', name: "Junior Dev", desc: "Writes 5 LOC / sec", icon: "👦", baseCost: 500, costMult: 1.4, count: 0, category: 'people', apply: () => state.idleLoc += 5 },
+            midDev: { id: 'midDev', name: "Mid-level Dev", desc: "Writes 25 LOC / sec", icon: "👨‍🔧", baseCost: 2500, costMult: 1.4, count: 0, category: 'people', apply: () => state.idleLoc += 25 },
+            scrumMaster: { id: 'scrumMaster', name: "Scrum Master", desc: "Fixes 20 Bugs / sec automatically", icon: "📋", baseCost: 5000, costMult: 1.5, count: 0, category: 'people', apply: () => state.idleDebug += 20 },
+            devOpsEngineer: { id: 'devOpsEngineer', name: "DevOps Engineer", desc: "Fixes 100 Bugs / sec automatically", icon: "⚙️", baseCost: 15000, costMult: 1.5, count: 0, category: 'people', apply: () => state.idleDebug += 100 },
+            systemArchitect: { id: 'systemArchitect', name: "System Architect", desc: "+500 Code / sec", icon: "📐", baseCost: 100000, costMult: 1.4, count: 0, category: 'people', apply: () => state.idleLoc += 500 },
+            vpEngineering: { id: 'vpEngineering', name: "VP of Engineering", desc: "+2500 Code / sec", icon: "👔", baseCost: 500000, costMult: 1.4, count: 0, category: 'people', apply: () => state.idleLoc += 2500 },
+            aiOverlord: { id: 'aiOverlord', name: "AI Overlord", desc: "+15000 Code / sec", icon: "👁️", baseCost: 5000000, costMult: 1.5, count: 0, category: 'machine', apply: () => state.idleLoc += 15000 },
+            pizzaFridays: { id: 'pizzaFridays', name: "Pizza Fridays", desc: "+5% Game Revenue", icon: "🍕", baseCost: 10000, costMult: 2.0, count: 0, category: 'people', apply: () => state.revenueMultiplier += 0.05 },
+            napPods: { id: 'napPods', name: "Nap Pods", desc: "+10% Game Revenue", icon: "🛌", baseCost: 50000, costMult: 2.0, count: 0, category: 'people', apply: () => state.revenueMultiplier += 0.1 },
+            gymMembership: { id: 'gymMembership', name: "Gym Memberships", desc: "+15% Game Revenue", icon: "🏋️", baseCost: 150000, costMult: 2.0, count: 0, category: 'people', apply: () => state.revenueMultiplier += 0.15 },
+            stockOptions: { id: 'stockOptions', name: "Stock Options", desc: "+25% Game Revenue", icon: "📈", baseCost: 1000000, costMult: 2.0, count: 0, category: 'people', apply: () => state.revenueMultiplier += 0.25 },
+            viralMarketing: { id: 'viralMarketing', name: "Viral Campaign", desc: "+50% Game Revenue", icon: "📱", baseCost: 5000000, costMult: 2.5, count: 0, category: 'people', apply: () => state.revenueMultiplier += 0.5 }
+        };
+
+        // --- GENERATE 1000 PROCEDURAL UPGRADES ---
+        const p_adjs = ["Standard", "Upgraded", "Premium", "Elite", "Pro", "Ultra", "Quantum", "Neural", "Holo", "Cosmic"];
+        const p_nouns = ["Processor", "Graphics Grid", "Memory Core", "Storage Array", "Cooling Node", "Desk Subsystem", "Chair Uplink", "Monitor Matrix", "Keyboard Engine", "Network Hub"];
+        const p_suffixes = ["Mk I", "Mk II", "Mk III", "Mk IV", "Mk V", "Mk VI", "Mk VII", "Mk VIII", "Mk IX", "Mk X"];
+        const p_icons = ["🎛️", "🖥️", "🧠", "💽", "❄️", "🪑", "🛋️", "📺", "⌨️", "🌐"];
+
+        p_adjs.forEach((adj, i) => {
+            p_nouns.forEach((noun, j) => {
+                p_suffixes.forEach((suff, k) => {
+                    let id = `proc_${i}_${j}_${k}`;
+                    let name = `${adj} ${noun} ${suff}`;
+                    
+                    // Determine effect based on noun index (j)
+                    let type = j % 5;
+                    let effectDesc = "";
+                    let applyFunc;
+                    
+                    // Power scaling: Very high end-game values
+                    let powerLevel = (i + 1) * (k + 1) * Math.pow(8, j); 
+                    
+                    // Cost scaling: Smooth curve to prevent Infinity, maxing around 1e60
+                    let tier = (i * 100) + (j * 10) + k;
+                    let cost = 1000000 * Math.pow(1.15, tier); 
+
+                    switch(type) {
+                        case 0: effectDesc = `+${formatNumber(powerLevel * 100)} Code/click`; applyFunc = () => state.clickPower += (powerLevel * 100); break;
+                        case 1: effectDesc = `+${formatNumber(powerLevel * 50)} Code/sec`; applyFunc = () => state.idleLoc += (powerLevel * 50); break;
+                        case 2: effectDesc = `+${formatNumber(powerLevel * 50)} Bug Fix/sec`; applyFunc = () => state.idleDebug += (powerLevel * 50); break;
+                        case 3: effectDesc = `+${formatNumber((powerLevel/1000).toFixed(2))}% Game Revenue`; applyFunc = () => state.revenueMultiplier += (powerLevel/100000); break;
+                        case 4: effectDesc = `+${formatNumber(powerLevel * 100)} Hack Fix/sec`; applyFunc = () => state.idleHackFix += (powerLevel * 100); break;
+                    }
+
+                    upgrades[id] = {
+                        id: id,
+                        name: name,
+                        desc: effectDesc,
+                        icon: p_icons[j],
+                        baseCost: cost,
+                        costMult: 1.0, // Fixed cost, you only buy these once
+                        count: 0,
+                        category: 'machine',
+                        apply: applyFunc,
+                        isProcedural: true
+                    };
+                });
+            });
+        });
+
+        // --- DOM ELEMENTS ---
+        const elMoney = document.getElementById('ui-money');
+        const elFans = document.getElementById('ui-fans');
+        const elLoc = document.getElementById('ui-loc');
+        const elBugs = document.getElementById('ui-bugs');
+        const elProgressBar = document.getElementById('ui-progress-bar');
+        const elProgressText = document.getElementById('ui-progress-text');
+        
+        const btnCode = document.getElementById('btn-code');
+        const btnDebug = document.getElementById('btn-debug');
+        const btnOmni = document.getElementById('btn-omni');
+        const btnAscend = document.getElementById('btn-ascend');
+        const btnRelease = document.getElementById('btn-release');
+        const releaseWarning = document.getElementById('release-warning');
+        
+        const terminalLog = document.getElementById('terminal-log');
+        const upgradesContainer = document.getElementById('upgrades-container');
+
+        // NEW UI ELEMENTS FOR TABS
+        const btnTabProject = document.getElementById('tab-btn-project');
+        const btnTabReleases = document.getElementById('tab-btn-releases');
+        const viewProject = document.getElementById('view-project');
+        const viewReleases = document.getElementById('view-releases');
+        const hackAlert = document.getElementById('hack-alert');
+        
+        // Server & Corp UI Elements
+        const elStock = document.getElementById('ui-stock');
+        const btnTabServers = document.getElementById('tab-btn-servers');
+        const btnTabCorp = document.getElementById('tab-btn-corp');
+        const btnTabAnnounce = document.getElementById('tab-btn-announce');
+        const btnTabResearch = document.getElementById('tab-btn-research');
+        const btnTabRivals = document.getElementById('tab-btn-rivals');
+        const btnTabAwards = document.getElementById('tab-btn-awards');
+        const btnTabStyle = document.getElementById('tab-btn-style');
+        const btnTabOther = document.getElementById('tab-btn-other');
+        
+        const viewServers = document.getElementById('view-servers');
+        const viewCorporate = document.getElementById('view-corporate');
+        const viewAnnounce = document.getElementById('view-announce');
+        const viewResearch = document.getElementById('view-research');
+        const viewRivals = document.getElementById('view-rivals');
+        const viewAwards = document.getElementById('view-awards');
+        const viewStyle = document.getElementById('view-style');
+        const viewOther = document.getElementById('view-other');
+        const styleGrid = document.getElementById('style-grid');
+        
+        const elOtherCash = document.getElementById('ui-other-cash');
+        const btnCollectOther = document.getElementById('btn-collect-other');
+
+        const awardsList = document.getElementById('awards-list');
+        const elUnlockedAwards = document.getElementById('ui-unlocked-awards');
+        const awardsBadge = document.getElementById('awards-badge');
+        const elServersCount = document.getElementById('ui-servers-count');
+        const elServersBoost = document.getElementById('ui-servers-boost');
+        const elServerCost = document.getElementById('ui-server-cost');
+        const btnBuyServer = document.getElementById('btn-buy-server');
+        
+        const elEquity = document.getElementById('ui-equity');
+        const elValuation = document.getElementById('ui-valuation');
+        const corpPrivate = document.getElementById('corp-private');
+        const corpPublic = document.getElementById('corp-public');
+        const btnIpo = document.getElementById('btn-ipo');
+        const btnSellShares = document.getElementById('btn-sell-shares');
+        const btnBuyShares = document.getElementById('btn-buy-shares');
+
+        // Modal & Naming UI Elements
+        const modalRename = document.getElementById('modal-rename');
+        const inputStudioName = document.getElementById('input-studio-name');
+        const btnConfirmRename = document.getElementById('btn-confirm-rename');
+        const btnCancelRename = document.getElementById('btn-cancel-rename');
+        const btnEditStudio = document.getElementById('btn-edit-studio');
+        const elStudioName = document.getElementById('ui-studio-name');
+
+        // Pixel Panic UI Elements
+        const modalPixelPanic = document.getElementById('modal-pixel-panic');
+        const btnClosePixelPanic = document.getElementById('btn-close-pixel-panic');
+
+        // Store Tabs UI Elements
+        let activeStoreTab = 'clicks';
+        const btnStoreClicks = document.getElementById('tab-store-clicks');
+        const btnStorePeople = document.getElementById('tab-store-people');
+        const btnStoreMachine = document.getElementById('tab-store-machine');
+
+        // Announce UI Elements
+        const elBonusFans = document.getElementById('ui-bonus-fans');
+        const elBonusRev = document.getElementById('ui-bonus-rev');
+        const btnHype = document.getElementById('btn-hype');
+        const btnTest = document.getElementById('btn-test');
+        const btnDesp = document.getElementById('btn-desp');
+
+        // Research UI Elements
+        const elRp = document.getElementById('ui-rp');
+        const elRpCost = document.getElementById('ui-rp-cost');
+        const btnBuyRp = document.getElementById('btn-buy-rp');
+        const elTechCode = document.getElementById('ui-tech-code-mult');
+        const elTechRev = document.getElementById('ui-tech-rev-mult');
+        const elTechBug = document.getElementById('ui-tech-bug-mult');
+        const btnTechCode = document.getElementById('btn-tech-code');
+        const btnTechRev = document.getElementById('btn-tech-rev');
+        const btnTechBug = document.getElementById('btn-tech-bug');
+
+        // Rivals UI Elements
+        const elRivalRev = document.getElementById('ui-rival-rev');
+        const elRivalFans = document.getElementById('ui-rival-fans');
+        const rivalsList = document.getElementById('rivals-list');
+
+        let generatedRivals = [];
+
+        // --- NEW DATA (TITLES & ACHIEVEMENTS) ---
+        const titlePrefixes = ["Cyber", "Neon", "Space", "Fantasy", "Dark", "Super", "Mega", "Epic", "Tiny", "Galactic", "Retro", "Pixel", "Quantum", "Shadow", "Crystal", "Dragon", "Star", "Battle", "Magic", "Cosmic", "Iron", "Ghost", "Void", "Zero", "Final"];
+        const titleSuffixes = ["Quest", "Legends", "Saga", "World", "Odyssey", "Origins", "Strike", "Rush", "Builder", "Tycoon", "Wars", "Knight", "Hunter", "Simulator", "Craft", "Dash", "Force", "Heroes", "Empire", "Arena", "Protocol", "Horizon", "Frontier", "Rogue", "Souls"];
+        
+        function generateGameTitle() {
+            const pre = titlePrefixes[Math.floor(Math.random() * titlePrefixes.length)];
+            const suf = titleSuffixes[Math.floor(Math.random() * titleSuffixes.length)];
+            return `${pre} ${suf}`;
+        }
+
+        // Generate 60+ Achievements programmatically
+        const achievements = [];
+        const getReward = (tierIndex) => 5000 * Math.pow(5, tierIndex); // Scales rewards: 5k, 25k, 125k, 625k, etc.
+
+        const moneyTiers = [1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000];
+        moneyTiers.forEach((v, i) => achievements.push({ id: `money_${v}`, title: `Capitalist: ${formatMoney(v)}`, desc: `Earn a total of ${formatMoney(v)}. Reward: ${formatMoney(getReward(i))}`, reward: getReward(i), check: () => state.stats.totalMoneyEarned >= v }));
+        
+        const fanTiers = [100, 1000, 10000, 100000, 1000000, 10000000, 100000000];
+        fanTiers.forEach((v, i) => achievements.push({ id: `fans_${v}`, title: `Influencer: ${formatNumber(v)} Fans`, desc: `Reach ${formatNumber(v)} fans at once. Reward: ${formatMoney(getReward(i))}`, reward: getReward(i), check: () => state.stats.totalFansPeak >= v }));
+        
+        const locTiers = [1000, 10000, 100000, 1000000, 10000000, 100000000];
+        locTiers.forEach((v, i) => achievements.push({ id: `loc_${v}`, title: `Hacker: ${formatNumber(v)} LOC`, desc: `Write a total of ${formatNumber(v)} Lines of Code. Reward: ${formatMoney(getReward(i))}`, reward: getReward(i), check: () => state.stats.totalLoc >= v }));
+        
+        const bugTiers = [100, 1000, 10000, 100000, 1000000, 10000000];
+        bugTiers.forEach((v, i) => achievements.push({ id: `bug_${v}`, title: `Exterminator: ${formatNumber(v)} Bugs`, desc: `Squash a total of ${formatNumber(v)} Bugs. Reward: ${formatMoney(getReward(i))}`, reward: getReward(i), check: () => state.stats.totalBugsFixed >= v }));
+        
+        const releaseTiers = [1, 5, 10, 25, 50, 100];
+        releaseTiers.forEach((v, i) => achievements.push({ id: `rel_${v}`, title: `Publisher: ${v} Games`, desc: `Release ${v} games to the market. Reward: ${formatMoney(getReward(i))}`, reward: getReward(i), check: () => state.gamesReleased >= v }));
+        
+        const serverTiers = [1, 5, 10, 25, 50, 100];
+        serverTiers.forEach((v, i) => achievements.push({ id: `srv_${v}`, title: `Datacenter: ${v} Servers`, desc: `Purchase ${v} Servers. Reward: ${formatMoney(getReward(i))}`, reward: getReward(i), check: () => state.servers >= v }));
+
+        // --- THEMES SETUP ---
+        const standardThemes = [
+            { id: 'default', name: 'Default Slate', bg: '#0f172a', panel: '#1e293b', border: '#334155' },
+            { id: 'ruby', name: 'Ruby', bg: '#2a0f15', panel: '#3f1620', border: '#701a2e' },
+            { id: 'emerald', name: 'Emerald', bg: '#0f2a1a', panel: '#163f27', border: '#059669' },
+            { id: 'sapphire', name: 'Sapphire', bg: '#0f1a2a', panel: '#16273f', border: '#2563eb' },
+            { id: 'amethyst', name: 'Amethyst', bg: '#200f2a', panel: '#30163f', border: '#7c3aed' },
+            { id: 'topaz', name: 'Topaz', bg: '#2a200f', panel: '#3f3016', border: '#d97706' },
+            { id: 'obsidian', name: 'Obsidian', bg: '#050505', panel: '#111', border: '#333' },
+            { id: 'midnight', name: 'Midnight', bg: '#050a1a', panel: '#0a102a', border: '#1e3a8a' },
+            { id: 'ocean', name: 'Ocean', bg: '#0f252a', panel: '#16383f', border: '#0891b2' },
+            { id: 'forest', name: 'Forest', bg: '#0a1a0f', panel: '#102a16', border: '#15803d' },
+            { id: 'sunset', name: 'Sunset', bg: '#2a150f', panel: '#3f2016', border: '#ea580c' },
+            { id: 'coffee', name: 'Coffee', bg: '#1a100a', panel: '#2a1a10', border: '#78350f' },
+            { id: 'cherry', name: 'Cherry', bg: '#2a050f', panel: '#3f0a16', border: '#be123c' },
+            { id: 'plum', name: 'Plum', bg: '#1a051a', panel: '#2a0a2a', border: '#86198f' },
+            { id: 'teal', name: 'Teal', bg: '#051a1a', panel: '#0a2a2a', border: '#0f766e' },
+            { id: 'indigo', name: 'Indigo', bg: '#100a2a', panel: '#1a103f', border: '#4338ca' },
+            { id: 'silver', name: 'Silver', bg: '#1a1a1a', panel: '#2a2a2a', border: '#71717a' },
+            { id: 'crimson', name: 'Crimson', bg: '#200000', panel: '#330000', border: '#990000' },
+            { id: 'gold', name: 'Gold', bg: '#221a00', panel: '#332700', border: '#b28900' },
+            { id: 'velvet', name: 'Velvet', bg: '#1a0011', panel: '#2a001b', border: '#990066' }
+        ];
+
+        let themeStyleStr = '';
+        standardThemes.forEach(t => {
+            if(t.id === 'default') return;
+            themeStyleStr += `
+                body.theme-${t.id} { background-color: ${t.bg} !important; }
+                body.theme-${t.id} section, body.theme-${t.id} header, body.theme-${t.id} .bg-slate-900, body.theme-${t.id} .bg-slate-800, body.theme-${t.id} .bg-slate-700 { background-color: ${t.panel} !important; border-color: ${t.border} !important; }
+            `;
+        });
+        const themeStyleEl = document.createElement('style');
+        themeStyleEl.innerHTML = themeStyleStr;
+        document.head.appendChild(themeStyleEl);
+
+        function applyTheme(themeId) {
+            state.currentTheme = themeId;
+            document.body.className = document.body.className.replace(/\btheme-\S+/g, '');
+            document.body.classList.remove('hacker-theme'); 
+            
+            if (themeId !== 'default') {
+                document.body.classList.add(`theme-${themeId}`);
+            }
+            renderStyleTab();
+        }
+
+        function renderStyleTab() {
+            if(!styleGrid) return;
+            styleGrid.innerHTML = '';
+            
+            // Combine standard themes and unlocked secret themes
+            let allThemes = [...standardThemes];
+            const secretData = {
+                'retro': { id: 'retro', name: 'Retro Arcade', bg: '#2b0057', border: '#ff0055' },
+                'old': { id: 'old', name: 'Win 95', bg: '#008080', border: '#c0c0c0' },
+                'neon': { id: 'neon', name: 'Neon Cyber', bg: '#000000', border: '#0ff' }
+            };
+            
+            state.unlockedThemes.forEach(sec => {
+                if(secretData[sec]) allThemes.push(secretData[sec]);
+            });
+
+            allThemes.forEach(t => {
+                const isActive = state.currentTheme === t.id;
+                const btn = document.createElement('button');
+                btn.className = `p-3 rounded-xl border flex flex-col items-center justify-center transition-all btn-press
+                    ${isActive ? 'border-pink-500 shadow-[0_0_15px_rgba(236,72,153,0.5)]' : 'border-slate-600 hover:border-slate-400'}`;
+                
+                // For standard themes we can use their colors for the preview button
+                const previewBg = t.panel || t.bg;
+                const previewBorder = t.border;
+
+                btn.innerHTML = `
+                    <div class="w-full h-8 rounded mb-2 border-2" style="background-color: ${previewBg}; border-color: ${previewBorder}"></div>
+                    <span class="text-xs font-bold ${isActive ? 'text-pink-400' : 'text-slate-300'}">${t.name}</span>
+                `;
+                btn.onclick = () => applyTheme(t.id);
+                styleGrid.appendChild(btn);
+            });
+        }
+
+        // --- CORE LOGIC ---
+
+        function showToast(title, desc) {
+            playSound('success'); 
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast bg-slate-800 border-l-4 border-yellow-500 rounded-r shadow-lg p-4 flex gap-3 items-center';
+            toast.innerHTML = `
+                <div class="text-3xl">🏆</div>
+                <div>
+                    <h4 class="font-bold text-yellow-400 text-sm">Achievement Unlocked!</h4>
+                    <p class="text-slate-200 font-semibold">${title}</p>
+                    <p class="text-slate-400 text-xs">${desc}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function checkAchievements() {
+            let newlyUnlocked = false;
+            achievements.forEach(ach => {
+                if (!state.unlockedAchievements.includes(ach.id) && ach.check()) {
+                    state.unlockedAchievements.push(ach.id);
+                    
+                    if (ach.reward) {
+                        state.money += ach.reward;
+                        state.stats.totalMoneyEarned += ach.reward;
+                        logConsole(`Achievement Unlocked: ${ach.title}! Awarded ${formatMoney(ach.reward)}.`, "text-yellow-400 font-bold");
+                    }
+                    
+                    showToast(ach.title, ach.desc);
+                    newlyUnlocked = true;
+                }
+            });
+            if (newlyUnlocked) {
+                awardsBadge.classList.remove('hidden');
+                renderAwards();
+                updateUI();
+            }
+        }
+
+        function writeCode(amount, isClick = false, event = null) {
+            state.loc += amount;
+            state.stats.totalLoc += amount;
+            
+            // Bug generation
+            let bugsGenerated = 0;
+            if (!state.hackerMode) {
+                let actualBugChance = state.bugChance;
+                // TIER 3 CORP: -10% Bug Chance
+                if (state.corpTiers && state.corpTiers[2]) actualBugChance *= 0.9;
+                
+                // Optimized to prevent browser crash on massive clicks
+                bugsGenerated = Math.floor(amount * actualBugChance);
+                if (Math.random() < (amount * actualBugChance) % 1) {
+                    bugsGenerated++;
+                }
+            }
+            state.bugs += bugsGenerated;
+
+            if (isClick && event) {
+                playSound('code');
+                spawnFloatingText(event.clientX, event.clientY, `+${amount} Code`, '#60a5fa');
+                if (bugsGenerated > 0) {
+                    spawnFloatingText(event.clientX + (Math.random()*40-20), event.clientY + 20, `+${bugsGenerated} Bug!`, '#f87171');
+                }
+            }
+            
+            updateUI();
+        }
+
+        function squashBugs(isClick = false, event = null) {
+            if (state.bugs <= 0) return;
+            
+            let fixAmount = 1; // Base manual fix amount
+            if (isClick) {
+                fixAmount = state.debugPower * state.techBugMult * state.ascension.bugMult;
+            }
+
+            let actualFixed = Math.min(fixAmount, state.bugs);
+            state.bugs -= actualFixed;
+            state.stats.totalBugsFixed += actualFixed;
+
+            if (isClick && event && actualFixed > 0) {
+                playSound('squash');
+                spawnFloatingText(event.clientX, event.clientY, `-${actualFixed} Bug`, '#4ade80');
+            }
+            
+            updateUI();
+        }
+
+        function releaseGame() {
+            if (state.loc < state.minLocToRelease) {
+                playSound('error');
+                logConsole("Error: Not enough code to release a game.", "text-red-400");
+                return;
+            }
+
+            playSound('release');
+            state.gamesReleased++;
+            
+            // Calculate Quality
+            // High bugs severely penalize the game.
+            let baseQuality = state.loc * state.techCodeMult;
+            let bugPenalty = state.bugs * 5; // Each bug negates 5 LOC worth of quality
+            let finalQuality = Math.max(1, baseQuality - bugPenalty);
+            
+            // Review Score (0 to 10)
+            let reviewScore = 0;
+            let reviewText = "";
+            let colorClass = "";
+            
+            let bugRatio = state.bugs / state.loc;
+
+            if (bugRatio > 0.2) {
+                reviewScore = (Math.random() * 3).toFixed(1);
+                reviewText = "A buggy, unplayable mess.";
+                colorClass = "text-red-400";
+            } else if (bugRatio > 0.05 || finalQuality < 150) {
+                reviewScore = (3 + Math.random() * 4).toFixed(1);
+                reviewText = "It's mediocre. Has potential.";
+                colorClass = "text-yellow-400";
+            } else if (finalQuality < 1000) {
+                reviewScore = (7 + Math.random() * 2).toFixed(1);
+                reviewText = "A solid, enjoyable game!";
+                colorClass = "text-green-400";
+            } else {
+                reviewScore = (9 + Math.random() * 1).toFixed(1);
+                reviewText = "An absolute masterpiece!";
+                colorClass = "text-purple-400";
+            }
+
+            // Calculate Rewards
+            // Base revenue scales with quality, fan base multiplies it, marketing multiplies it, servers multiply it.
+            let serverMult = 1 + (state.servers * 0.05);
+            let announceRevMult = 1 + (state.bonusRevMult / 100);
+            
+            // Buffed Fan scaling: Every 50 fans gives you an extra 1x multiplier to base revenue!
+            let fanBonusMult = 1 + (state.fans / 50); 
+            
+            let revenue = (finalQuality * (0.5 + Math.random() * 1)) * fanBonusMult * state.revenueMultiplier * serverMult * announceRevMult * state.techRevMult * state.ascension.revMult;
+            
+            // Handle Shareholder Cut
+            let pubCut = 0;
+            if (state.isPublic) {
+                let publicEquity = 100 - state.equity;
+                pubCut = revenue * (publicEquity / 100);
+                revenue -= pubCut;
+                
+                // Adjust Stock Price
+                if (reviewScore >= 7) state.stockPrice *= (1 + (reviewScore/100)); // +7-10%
+                else if (reviewScore < 5) state.stockPrice *= 0.85; // -15%
+            }
+            
+            // Fans gained depends on review score. Negative score can lose fans.
+            let fansGained = 0;
+            if (reviewScore >= 7) {
+                fansGained = Math.floor(finalQuality * 0.1);
+            } else if (reviewScore >= 4) {
+                fansGained = Math.floor(finalQuality * 0.02);
+            } else {
+                // Flop, lose a small percentage of fans
+                fansGained = -Math.floor(state.fans * 0.05);
+            }
+
+            // TIER 1 CORP: +20% Base Fans Earned
+            if (state.corpTiers && state.corpTiers[0] && fansGained > 0) {
+                fansGained = Math.floor(fansGained * 1.2);
+            }
+
+            // Apply Announcement Fan Multiplier (Only applies if we actually gained fans)
+            if (fansGained > 0) {
+                let announceFanMult = 1 + (state.bonusFansMult / 100);
+                fansGained = Math.floor(fansGained * announceFanMult * state.ascension.fanMult);
+            }
+
+            // Apply Rewards
+            state.money += revenue;
+            state.stats.totalMoneyEarned += revenue;
+            state.fans = Math.max(0, state.fans + fansGained); // Fans can't go below 0
+            if (state.fans > state.stats.totalFansPeak) state.stats.totalFansPeak = state.fans;
+            
+            // Record Game
+            const generatedName = generateGameTitle();
+            state.releasedGames.push({
+                id: state.gamesReleased,
+                name: generatedName,
+                loc: finalQuality, // Store final quality as LOC stat for display
+                score: reviewScore,
+                revenue: revenue,
+                isHacked: false,
+                hackBugs: 0,
+                maxHackBugs: 0
+            });
+
+            // Log Results
+            logConsole(`--- Game #${state.gamesReleased} Released! ---`, "text-blue-300 font-bold");
+            logConsole(`Reviews: ${reviewScore}/10 - "${reviewText}"`, colorClass);
+            
+            // Explicitly show the fan bonus
+            if (state.fans > 0) {
+                logConsole(`Fan Support Bonus: x${formatNumber(fanBonusMult)} Revenue`, "text-purple-400 text-xs");
+            }
+
+            if (state.isPublic && pubCut > 0) {
+                logConsole(`Gross Rev: ${formatMoney(revenue + pubCut)} | Shareholders took ${formatMoney(pubCut)}`, "text-yellow-400 text-xs");
+            }
+            logConsole(`Net Revenue: +${formatMoney(revenue)}`);
+            if (fansGained >= 0) {
+                logConsole(`Fans: +${formatNumber(fansGained)}`, "text-purple-300");
+            } else {
+                logConsole(`Fans: ${formatNumber(fansGained)} (Lost fans!)`, "text-red-400");
+            }
+
+            // Reset Project Stats
+            state.loc = 0;
+            state.bugs = 0;
+            
+            // Reset Announcement Bonuses
+            state.bonusFansMult = 0;
+            state.bonusRevMult = 0;
+            
+            updateUI();
+            renderUpgrades(); // Re-render to update affordable states
+        }
+
+        function buyUpgrade(upgradeId) {
+            const upg = upgrades[upgradeId];
+            const currentCost = getUpgradeCost(upg);
+            
+            if (state.money >= currentCost) {
+                playSound('buy');
+                state.money -= currentCost;
+                upg.count++;
+                upg.apply();
+                logConsole(`Purchased upgrade: ${upg.name}`);
+                updateUI();
+                renderUpgrades();
+            } else {
+                playSound('error');
+                logConsole(`Not enough money for ${upg.name}.`, "text-red-400 text-xs");
+            }
+        }
+
+        // --- RESEARCH LOGIC ---
+        btnBuyRp.addEventListener('click', () => {
+            if (state.money >= state.rpCost) {
+                playSound('tech');
+                state.money -= state.rpCost;
+                state.rp++;
+                state.rpCost = Math.floor(state.rpCost * 1.5);
+                logConsole(`Extracted 1 Research Point!`, "text-cyan-400 font-bold");
+                updateUI();
+            } else {
+                playSound('error');
+            }
+        });
+
+        function buyTech(type) {
+            if (state.rp >= 1) {
+                playSound('tech');
+                state.rp--;
+                if (type === 'code') state.techCodeMult += 0.1; // +10%
+                if (type === 'rev') state.techRevMult += 0.1;   // +10%
+                if (type === 'bug') state.techBugMult += 0.1;   // +10%
+                logConsole(`Upgraded Infinite Tech: +10% ${type.toUpperCase()}`, "text-cyan-300");
+                updateUI();
+            } else {
+                playSound('error');
+            }
+        }
+        btnTechCode.addEventListener('click', () => buyTech('code'));
+        btnTechRev.addEventListener('click', () => buyTech('rev'));
+        btnTechBug.addEventListener('click', () => buyTech('bug'));
+
+        // --- RIVALS LOGIC ---
+        const rivalNames = ["PixelForge", "Voxel Dynamics", "Quantum Interactive", "Red Horizon Games", "Polyhedra Studios", "Neon Synthetix", "Dark Matter Ent", "Null Pointer Games", "Stack Overflow Studios"];
+        
+        function generateRivals() {
+            while (generatedRivals.length < 3) {
+                let tier = state.studiosAcquired + 1;
+                let cost = 10000000 * Math.pow(2.5, tier) * (0.8 + Math.random() * 0.4);
+                let rev = 5000 * Math.pow(2, tier) * (0.8 + Math.random() * 0.4);
+                let fans = 50 * Math.pow(1.5, tier) * (0.8 + Math.random() * 0.4);
+                
+                generatedRivals.push({
+                    id: Math.random().toString(36).substr(2, 9),
+                    name: rivalNames[Math.floor(Math.random() * rivalNames.length)] + " " + ["LLC", "Inc.", "Corp", "Ltd"][Math.floor(Math.random()*4)],
+                    cost: cost,
+                    rev: rev,
+                    fans: fans
+                });
+            }
+            renderRivals();
+        }
+
+        function renderRivals() {
+            rivalsList.innerHTML = '';
+            generatedRivals.forEach(r => {
+                const canAfford = state.money >= r.cost;
+                const el = document.createElement('div');
+                el.className = `p-4 rounded-xl border flex flex-col md:flex-row justify-between items-center gap-4 transition-all
+                    ${canAfford ? 'bg-slate-800 border-emerald-600/50' : 'bg-slate-900 border-slate-700/50 opacity-60'}`;
+                
+                el.innerHTML = `
+                    <div class="flex-1">
+                        <h4 class="font-bold text-slate-200 text-lg">${r.name}</h4>
+                        <div class="flex gap-4 text-xs mt-1">
+                            <span class="text-green-400">Yield: +${formatMoney(r.rev)}/sec</span>
+                            <span class="text-purple-400">Fans: +${formatNumber(r.fans)}/sec</span>
+                        </div>
+                    </div>
+                    <button onclick="acquireStudio('${r.id}')" class="btn-press py-2 px-6 rounded-lg font-bold shadow-lg transition-colors whitespace-nowrap
+                        ${canAfford ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">
+                        Buy (${formatMoney(r.cost)})
+                    </button>
+                `;
+                rivalsList.appendChild(el);
+            });
+        }
+
+        window.acquireStudio = function(id) {
+            const index = generatedRivals.findIndex(r => r.id === id);
+            if (index === -1) return;
+            const rival = generatedRivals[index];
+            
+            if (state.money >= rival.cost) {
+                playSound('acquire');
+                state.money -= rival.cost;
+                state.acquiredRevPerSec += rival.rev;
+                state.acquiredFansPerSec += rival.fans;
+                state.studiosAcquired++;
+                
+                logConsole(`Acquired ${rival.name}! Integrating their pipeline.`, "text-emerald-400 font-bold");
+                
+                // Remove and generate new
+                generatedRivals.splice(index, 1);
+                generateRivals();
+                updateUI();
+            } else {
+                playSound('error');
+            }
+        };
+
+
+        // --- EXPANSION LOGIC (Servers & Corp) ---
+        
+        function getCompanyValuation() {
+            return (state.fans * 15) + (state.servers * 10000) + state.money + 50000;
+        }
+
+        btnBuyServer.addEventListener('click', () => {
+            if (state.money >= state.serverCost) {
+                playSound('buy');
+                state.money -= state.serverCost;
+                state.servers++;
+                state.serverCost = Math.floor(state.serverCost * 1.5);
+                logConsole(`Purchased Server #${state.servers}! Global compute increased.`, "text-blue-300");
+                updateUI();
+            } else {
+                playSound('error');
+                logConsole(`Not enough money for a server.`, "text-red-400");
+            }
+        });
+
+        btnIpo.addEventListener('click', () => {
+            if (!state.isPublic && state.fans >= 5000 && state.money >= 10000) {
+                playSound('buy');
+                state.isPublic = true;
+                state.money += 500000; // $500k infusion
+                state.equity = 80; // Sell 20% to public instantly
+                logConsole(`IPO SUCCESSFUL! Raised $500,000 for 20% equity.`, "text-purple-400 font-bold");
+                corpPrivate.classList.add('hidden');
+                corpPublic.classList.remove('hidden');
+                corpPublic.classList.add('flex');
+                updateUI();
+            } else {
+                playSound('error');
+                logConsole(`IPO Failed: Need 5,000 Fans and $10,000.`, "text-red-400");
+            }
+        });
+
+        btnSellShares.addEventListener('click', () => {
+            if (state.equity >= 5) {
+                playSound('buy');
+                state.equity -= 5;
+                let cash = getCompanyValuation() * 0.05;
+                state.money += cash;
+                logConsole(`Sold 5% equity for ${formatMoney(cash)}.`, "text-yellow-400");
+                updateUI();
+            } else {
+                playSound('error');
+                logConsole(`Cannot sell more equity!`, "text-red-400");
+            }
+        });
+
+        btnBuyShares.addEventListener('click', () => {
+            if (state.equity <= 95) {
+                let cost = (getCompanyValuation() * 0.05) * 1.5; // 50% Premium to buy back
+                if (state.money >= cost) {
+                    playSound('buy');
+                    state.money -= cost;
+                    state.equity += 5;
+                    logConsole(`Bought back 5% equity for ${formatMoney(cost)}.`, "text-green-400");
+                    updateUI();
+                } else {
+                    playSound('error');
+                    logConsole(`Need ${formatMoney(cost)} to buyback shares.`, "text-red-400");
+                }
+            } else {
+                playSound('error');
+                logConsole(`You already own 100% of the company.`, "text-slate-400");
+            }
+        });
+
+        // --- ANNOUNCEMENT LOGIC ---
+
+        btnHype.addEventListener('click', () => {
+            if (state.cdHype <= 0) {
+                playSound('buy');
+                state.bonusFansMult += 25; // +25% fans
+                state.cdHype = 30; // 30 seconds
+                logConsole(`Community Hyped! +25% Fans on next release.`, "text-purple-400");
+                updateUI();
+            } else {
+                playSound('error');
+            }
+        });
+
+        btnTest.addEventListener('click', () => {
+            if (state.cdTest <= 0) {
+                playSound('buy');
+                state.bonusFansMult += 50; // +50% fans
+                state.bonusRevMult += 50;  // +50% money
+                state.cdTest = 60; // 60 seconds
+                logConsole(`Beta Test launched! Huge boost to next release.`, "text-blue-400 font-bold");
+                updateUI();
+            } else {
+                playSound('error');
+            }
+        });
+
+        btnDesp.addEventListener('click', () => {
+            if (state.cdDesp <= 0) {
+                playSound('buy');
+                let bugsToFix = Math.floor(state.bugs * 0.5); // Fixes 50% of current bugs
+                let donations = bugsToFix * 5; // $5 per bug fixed by the community
+                
+                state.bugs -= bugsToFix;
+                state.money += donations;
+                state.cdDesp = 120; // 120 seconds
+                
+                logConsole(`Desperation! Fans donated ${formatMoney(donations)} and fixed ${formatNumber(bugsToFix)} bugs!`, "text-red-400 font-bold");
+                updateUI();
+            } else {
+                playSound('error');
+            }
+        });
+
+        // --- HELPER FUNCTIONS ---
+
+        function getUpgradeCost(upgrade) {
+            return upgrade.baseCost * Math.pow(upgrade.costMult, upgrade.count);
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.textContent = text;
+            el.style.left = (x - 20) + 'px';
+            el.style.top = y + 'px';
+            el.style.color = color;
+            document.body.appendChild(el);
+            
+            setTimeout(() => {
+                el.remove();
+            }, 1000);
+        }
+
+        function logConsole(message, cssClass = "text-slate-300") {
+            const p = document.createElement('p');
+            p.className = cssClass;
+            
+            // Add timestamp
+            const now = new Date();
+            const timeString = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+            
+            p.innerHTML = `<span class="text-slate-600 mr-2">[${timeString}]</span> ${message}`;
+            terminalLog.appendChild(p);
+            
+            // Auto scroll to bottom
+            terminalLog.scrollTop = terminalLog.scrollHeight;
+            
+            // Limit log size to prevent memory issues
+            if(terminalLog.childElementCount > 50) {
+                terminalLog.removeChild(terminalLog.firstChild);
+            }
+        }
+
+        // --- UI UPDATES ---
+
+        function renderReleases() {
+            if (!viewReleases) return;
+            viewReleases.innerHTML = '';
+            
+            if (state.releasedGames.length === 0) {
+                viewReleases.innerHTML = '<p class="text-slate-500 text-center mt-10">No games released yet. Publish a game first!</p>';
+                return;
+            }
+
+            // reverse so newest is on top
+            [...state.releasedGames].reverse().forEach(g => {
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border ${g.isHacked ? 'border-red-500 bg-red-900/20' : 'border-slate-700 bg-slate-900'} shrink-0`;
+                
+                let content = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h3 class="font-bold ${g.isHacked ? 'text-red-400 glitch-text' : 'text-slate-200'}">${g.name}</h3>
+                            <p class="text-xs text-slate-400">Score: ${g.score}/10 | Code Quality: ${formatNumber(g.loc)} | Rev: ${formatMoney(g.revenue)}</p>
+                        </div>
+                    </div>
+                `;
+
+                if (g.isHacked) {
+                    content += `
+                        <div class="mt-3 bg-red-950 p-3 rounded border border-red-800">
+                            <p class="text-xs text-red-400 mb-1 font-bold flex items-center gap-1">
+                                <span class="animate-pulse">⚠️</span> SECURITY BREACH - FANS LEAVING!
+                            </p>
+                            <div class="flex justify-between text-xs text-red-300 mb-1">
+                                <span>Bugs Remaining:</span>
+                                <span>${g.hackBugs} / ${g.maxHackBugs}</span>
+                            </div>
+                            <div class="w-full bg-slate-800 rounded-full h-2 mb-3 overflow-hidden">
+                                <div class="bg-red-500 h-2 rounded-full transition-all" style="width: ${(g.hackBugs / g.maxHackBugs) * 100}%"></div>
+                            </div>
+                            <button onclick="fixHack(${g.id}, event)" class="btn-press w-full py-2 bg-red-600 hover:bg-red-500 rounded text-white font-bold text-sm shadow-[0_2px_8px_rgba(220,38,38,0.4)]">
+                                🛠️ Fix Hack
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    content += `<div class="mt-2 text-xs text-green-500 font-mono flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Status: Secure</div>`;
+                }
+
+                card.innerHTML = content;
+                viewReleases.appendChild(card);
+            });
+        }
+
+        window.fixHack = function(id, event) {
+            const game = state.releasedGames.find(g => g.id === id);
+            if (!game || !game.isHacked) return;
+
+            let fixAmount = state.debugPower; // manual fix power
+            let actualFixed = Math.min(fixAmount, game.hackBugs);
+            game.hackBugs -= actualFixed;
+
+            if (actualFixed > 0) playSound('squash');
+            spawnFloatingText(event.clientX, event.clientY, `-${actualFixed} Hack`, '#4ade80');
+
+            if (game.hackBugs <= 0) {
+                game.isHacked = false;
+                logConsole(`${game.name} has been secured! Data safe.`, "text-green-400 font-bold");
+            }
+            
+            state.stats.totalBugsFixed += actualFixed;
+            updateUI();
+            renderReleases();
+        };
+
+        function renderAwards() {
+            awardsList.innerHTML = '';
+            elUnlockedAwards.textContent = state.unlockedAchievements.length;
+            
+            // Render unlocked first, then locked
+            const sortedAch = [...achievements].sort((a, b) => {
+                const aUnl = state.unlockedAchievements.includes(a.id);
+                const bUnl = state.unlockedAchievements.includes(b.id);
+                if (aUnl && !bUnl) return -1;
+                if (!aUnl && bUnl) return 1;
+                return 0;
+            });
+
+            sortedAch.forEach(ach => {
+                const isUnlocked = state.unlockedAchievements.includes(ach.id);
+                const el = document.createElement('div');
+                el.className = `p-3 rounded-lg border ${isUnlocked ? 'bg-slate-800/80 border-yellow-500/50 shadow-inner' : 'bg-slate-900/50 border-slate-700/50 opacity-50'} flex items-center gap-3`;
+                el.innerHTML = `
+                    <div class="text-2xl">${isUnlocked ? '🏆' : '🔒'}</div>
+                    <div>
+                        <div class="font-bold ${isUnlocked ? 'text-yellow-400' : 'text-slate-500'}">${ach.title}</div>
+                        <div class="text-xs ${isUnlocked ? 'text-slate-300' : 'text-slate-600'}">${ach.desc}</div>
+                    </div>
+                `;
+                awardsList.appendChild(el);
+            });
+        }
+
+        function renderUpgrades() {
+            upgradesContainer.innerHTML = '';
+            
+            // Convert to array and sort by cost
+            let allUpgs = Object.values(upgrades).sort((a, b) => getUpgradeCost(a) - getUpgradeCost(b));
+            
+            let renderedCount = 0;
+
+            for (let upg of allUpgs) {
+                // Filter by active store tab
+                if (upg.category !== activeStoreTab) continue;
+
+                // If procedural and already bought, hide it to save space (since they max at lvl 1)
+                if (upg.isProcedural && upg.count >= 1) continue;
+
+                const cost = getUpgradeCost(upg);
+                const canAfford = state.money >= cost;
+                
+                // Limit rendering to 50 un-bought upgrades that you are closest to affording to prevent DOM lag
+                if (upg.count === 0) {
+                    renderedCount++;
+                    if (renderedCount > 50) continue; 
+                }
+                
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between group 
+                    ${canAfford 
+                        ? 'bg-slate-700/50 border-slate-600 hover:bg-slate-700 hover:border-blue-500 cursor-pointer' 
+                        : 'bg-slate-800/30 border-slate-700/50 opacity-60 cursor-not-allowed'}`;
+                
+                btn.onclick = () => buyUpgrade(upg.id);
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="text-2xl w-10 h-10 bg-slate-800 rounded-lg flex items-center justify-center border border-slate-600 shadow-inner group-hover:scale-110 transition-transform">
+                            ${upg.icon}
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-200">${upg.name} <span class="text-xs font-mono bg-slate-800 px-1 rounded text-slate-400 ml-1">Lvl ${upg.count}</span></div>
+                            <div class="text-xs text-slate-400 mt-0.5">${upg.desc}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-bold ${canAfford ? 'text-green-400' : 'text-red-400'}">${formatMoney(cost)}</div>
+                    </div>
+                `;
+                
+                upgradesContainer.appendChild(btn);
+            }
+        }
+
+        function updateUI() {
+            // Update Top Bar
+            elStudioName.textContent = state.studioName;
+            elMoney.textContent = formatMoney(state.money);
+            elFans.textContent = formatNumber(state.fans) + " 👥";
+            elRp.textContent = formatNumber(state.rp) + " 🧪";
+            if (state.isPublic) {
+                elStock.textContent = "$" + state.stockPrice.toFixed(2);
+            }
+            
+            // Update Research
+            elRpCost.textContent = formatMoney(state.rpCost);
+            elTechCode.textContent = state.techCodeMult.toFixed(2);
+            elTechRev.textContent = state.techRevMult.toFixed(2);
+            elTechBug.textContent = state.techBugMult.toFixed(2);
+            btnBuyRp.disabled = state.money < state.rpCost;
+            btnBuyRp.style.opacity = btnBuyRp.disabled ? "0.5" : "1";
+            [btnTechCode, btnTechRev, btnTechBug].forEach(b => {
+                b.disabled = state.rp < 1;
+                b.style.opacity = b.disabled ? "0.5" : "1";
+            });
+
+            // Update Rivals
+            elRivalRev.textContent = `+${formatMoney(state.acquiredRevPerSec)}/sec`;
+            elRivalFans.textContent = `+${formatNumber(state.acquiredFansPerSec)}/sec`;
+            
+            // Omni Button logic
+            if (state.corpTiers && state.corpTiers[3]) {
+                btnCode.classList.add('hidden');
+                btnDebug.classList.add('hidden');
+                btnOmni.classList.remove('hidden');
+            } else {
+                btnCode.classList.remove('hidden');
+                btnOmni.classList.add('hidden');
+                btnDebug.classList.remove('hidden');
+                if (state.bugs > 0) {
+                    btnDebug.disabled = false;
+                } else {
+                    btnDebug.disabled = true;
+                }
+            }
+
+            // Other Studio logic
+            if (state.corpTiers && state.corpTiers[4]) {
+                btnTabOther.classList.remove('hidden');
+                elOtherCash.textContent = formatMoney(state.otherStudioCash || 0);
+            } else {
+                btnTabOther.classList.add('hidden');
+            }
+            
+            // Update Servers
+            elServersCount.textContent = state.servers;
+            elServersBoost.textContent = "+" + (state.servers * 5) + "%";
+            elServerCost.textContent = formatMoney(state.serverCost);
+            btnBuyServer.disabled = state.money < state.serverCost;
+            btnBuyServer.style.opacity = btnBuyServer.disabled ? "0.5" : "1";
+
+            // Update Corporate
+            if (state.isPublic) {
+                elEquity.textContent = state.equity + "%";
+                elValuation.textContent = "Current Valuation: " + formatMoney(getCompanyValuation());
+                let shareCost = (getCompanyValuation() * 0.05) * 1.5;
+                btnBuyShares.textContent = `Buyback 5% (${formatMoney(shareCost)})`;
+                btnSellShares.textContent = `Sell 5% (${formatMoney(getCompanyValuation() * 0.05)})`;
+            } else {
+                btnIpo.disabled = state.fans < 5000 || state.money < 10000;
+                btnIpo.style.opacity = btnIpo.disabled ? "0.5" : "1";
+            }
+
+            // Update Editor
+            elLoc.textContent = formatNumber(state.loc);
+            elBugs.textContent = formatNumber(state.bugs);
+            
+            // Update Announcements
+            elBonusFans.textContent = `+${state.bonusFansMult}% Fans`;
+            elBonusRev.textContent = `+${state.bonusRevMult}% Revenue`;
+            
+            btnHype.disabled = state.cdHype > 0;
+            btnHype.querySelector('span').textContent = state.cdHype > 0 ? `🔥 Hype Game (${state.cdHype}s)` : `🔥 Hype Game`;
+            
+            btnTest.disabled = state.cdTest > 0;
+            btnTest.querySelector('span').textContent = state.cdTest > 0 ? `🧪 Beta Testing (${state.cdTest}s)` : `🧪 Beta Testing`;
+            
+            btnDesp.disabled = state.cdDesp > 0;
+            btnDesp.querySelector('span').textContent = state.cdDesp > 0 ? `🙏 Desperation (${state.cdDesp}s)` : `🙏 Desperation`;
+
+            if (state.bugs > 0) {
+                elBugs.classList.add('glitch-text', 'text-red-500');
+                elBugs.classList.remove('text-red-400');
+            } else {
+                elBugs.classList.remove('glitch-text', 'text-red-500');
+                elBugs.classList.add('text-red-400');
+            }
+
+            // Update Release Progress Bar
+            let progress = Math.min(100, (state.loc / state.minLocToRelease) * 100);
+            elProgressBar.style.width = `${progress}%`;
+            elProgressText.textContent = `${Math.floor(state.loc)} / ${state.minLocToRelease} LOC`;
+            
+            if (progress >= 100) {
+                elProgressBar.classList.replace('bg-blue-500', 'bg-green-500');
+                btnRelease.disabled = false;
+                releaseWarning.classList.add('hidden');
+            } else {
+                elProgressBar.classList.replace('bg-green-500', 'bg-blue-500');
+                btnRelease.disabled = true;
+                releaseWarning.classList.remove('hidden');
+            }
+
+            // Ascension Button Check
+            if (state.money >= 10000000 && state.fans >= 1000000) {
+                btnAscend.classList.remove('hidden');
+            } else {
+                btnAscend.classList.add('hidden');
+            }
+
+            // Dynamic upgrade colors (cheaper way to update colors without full re-render)
+            // Full re-render happens on purchase to keep it simple and clean here.
+        }
+
+        // --- GAME LOOP (Idle Mechanics) ---
+        let lastTime = Date.now();
+        
+        function gameLoop() {
+            const now = Date.now();
+            const dt = (now - lastTime) / 1000; // delta time in seconds
+            lastTime = now;
+            // Kept for potential smooth partial LOC updates in the future
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Simpler 1-second tick interval for idle generation
+        setInterval(() => {
+            let changed = false;
+            
+            let serverMult = 1 + (state.servers * 0.05);
+
+            if (state.idleLoc > 0) {
+                writeCode(state.idleLoc * serverMult * state.techCodeMult * state.ascension.codeMult, false); 
+                changed = true;
+            }
+            
+            if (state.idleDebug > 0 && state.bugs > 0) {
+                let fixAmount = Math.min(state.idleDebug * state.techBugMult * state.ascension.bugMult, state.bugs);
+                state.bugs -= fixAmount;
+                changed = true;
+            }
+
+            // Passive Rival Income
+            if (state.acquiredRevPerSec > 0) {
+                state.money += state.acquiredRevPerSec * state.ascension.revMult;
+                state.stats.totalMoneyEarned += state.acquiredRevPerSec * state.ascension.revMult;
+                changed = true;
+            }
+            if (state.acquiredFansPerSec > 0) {
+                state.fans += state.acquiredFansPerSec * state.ascension.fanMult;
+                if (state.fans > state.stats.totalFansPeak) state.stats.totalFansPeak = state.fans;
+                changed = true;
+            }
+
+            // TIER 5 PASSIVE CASH
+            if (state.corpTiers && state.corpTiers[4]) {
+                let passiveGen = 5000 + (state.servers * 1000) + (state.fans * 0.1);
+                state.otherStudioCash = (state.otherStudioCash || 0) + passiveGen;
+                changed = true;
+            }
+
+            // Tick cooldowns
+            if (state.cdHype > 0) { state.cdHype--; changed = true; }
+            if (state.cdTest > 0) { state.cdTest--; changed = true; }
+            if (state.cdDesp > 0) { state.cdDesp--; changed = true; }
+
+            // --- HACK MECHANIC TICK ---
+            let needsReleaseRender = false;
+            let anyHacked = false;
+            let availableHackFixes = state.idleHackFix;
+            
+            state.releasedGames.forEach(g => {
+                if (!g.isHacked) {
+                    // TIER 3 CORP: -10% hack chance
+                    let hackChance = 0.01;
+                    if (state.corpTiers && state.corpTiers[2]) hackChance = 0.009;
+
+                    if (!state.hackerMode && Math.random() < hackChance) {
+                        g.isHacked = true;
+                        playSound('hack');
+                        g.maxHackBugs = Math.floor(20 + (Math.random() * 50) + (state.gamesReleased * 10));
+                        g.hackBugs = g.maxHackBugs;
+                        logConsole(`ALERT: ${g.name} has been HACKED! Fans are leaving!`, "text-red-500 font-bold bg-red-950 border border-red-800 p-1");
+                        needsReleaseRender = true;
+                        anyHacked = true;
+                    }
+                } else {
+                    // Apply auto hack fixes
+                    if (availableHackFixes > 0) {
+                        let fixAmount = Math.min(availableHackFixes, g.hackBugs);
+                        g.hackBugs -= fixAmount;
+                        availableHackFixes -= fixAmount;
+                        
+                        if (g.hackBugs <= 0) {
+                            g.isHacked = false;
+                            logConsole(`Auto-Secured: ${g.name} has been patched by Security Team.`, "text-green-400");
+                            needsReleaseRender = true;
+                        }
+                        changed = true;
+                    }
+
+                    // Drain fans while hacked (if still hacked)
+                    if (g.isHacked) {
+                        let fanLoss = Math.ceil(state.fans * 0.005) + 1; // 0.5% + 1
+                        if (state.fans > 0) {
+                            state.fans = Math.max(0, state.fans - fanLoss);
+                            changed = true; 
+                        }
+                        anyHacked = true;
+                    }
+                }
+            });
+
+            if (needsReleaseRender) renderReleases();
+            if (anyHacked) hackAlert.classList.remove('hidden');
+            else hackAlert.classList.add('hidden');
+            
+            if (changed) {
+                updateUI();
+                checkAchievements();
+            }
+        }, 1000);
+
+        function activateHackerMode() {
+            state.hackerMode = true;
+            state.bugChance = 0;
+            state.bugs = 0;
+            
+            // Remove current theme classes to ensure hacker mode takes full priority
+            document.body.className = document.body.className.replace(/\btheme-\S+/g, '');
+
+            // Clear any existing hacks
+            state.releasedGames.forEach(g => { g.isHacked = false; g.hackBugs = 0; });
+            
+            // Give 1 of every single upgrade in the game
+            for (let key in upgrades) {
+                if (upgrades[key].count === 0) {
+                    upgrades[key].count = 1;
+                    upgrades[key].apply();
+                }
+            }
+            
+            if (!document.body.classList.contains('hacker-theme')) {
+                document.body.classList.add('hacker-theme');
+            }
+
+            logConsole(">>> OVERRIDE ACCEPTED: HACKER MODE ACTIVATED <<<", "text-green-400 font-bold text-lg");
+            logConsole("ALL UPGRADES GRANTED. BUGS ANNIHILATED.", "text-green-400 font-bold");
+            playSound('success');
+            updateUI();
+            renderUpgrades();
+            renderReleases();
+        }
+
+        let currentTab = 'project';
+        const activeTabClass = "flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-blue-400 border-b-2 border-blue-500 bg-slate-800/50";
+        const inactiveTabClass = "flex-1 min-w-[80px] py-3 text-xs md:text-sm font-bold text-slate-400 hover:bg-slate-800 transition-colors relative";
+
+        function switchTab(tab) {
+            currentTab = tab;
+            
+            // Reset all tabs
+            [btnTabProject, btnTabReleases, btnTabServers, btnTabCorp, btnTabAnnounce, btnTabResearch, btnTabRivals, btnTabAwards, btnTabStyle, btnTabOther].forEach(btn => {
+                if (btn) btn.className = inactiveTabClass;
+            });
+            
+            // Hide all views
+            [viewProject, viewReleases, viewServers, viewCorporate, viewAnnounce, viewResearch, viewRivals, viewAwards, viewStyle, viewOther].forEach(v => {
+                if (v) {
+                    v.classList.add('hidden');
+                    v.classList.remove('flex');
+                }
+            });
+
+            if (tab === 'project') {
+                btnTabProject.className = activeTabClass;
+                viewProject.classList.remove('hidden'); 
+                viewProject.classList.add('flex');
+            } else if (tab === 'releases') {
+                btnTabReleases.className = activeTabClass + " relative";
+                viewReleases.classList.remove('hidden'); 
+                viewReleases.classList.add('flex');
+                renderReleases();
+            } else if (tab === 'servers') {
+                btnTabServers.className = activeTabClass;
+                viewServers.classList.remove('hidden'); 
+                viewServers.classList.add('flex');
+            } else if (tab === 'corp') {
+                btnTabCorp.className = activeTabClass;
+                viewCorporate.classList.remove('hidden'); 
+                viewCorporate.classList.add('flex');
+            } else if (tab === 'announce') {
+                btnTabAnnounce.className = activeTabClass;
+                viewAnnounce.classList.remove('hidden'); 
+                viewAnnounce.classList.add('flex');
+            } else if (tab === 'research') {
+                btnTabResearch.className = activeTabClass;
+                viewResearch.classList.remove('hidden'); 
+                viewResearch.classList.add('flex');
+            } else if (tab === 'rivals') {
+                btnTabRivals.className = activeTabClass;
+                viewRivals.classList.remove('hidden'); 
+                viewRivals.classList.add('flex');
+                renderRivals();
+            } else if (tab === 'awards') {
+                btnTabAwards.className = activeTabClass + " relative";
+                viewAwards.classList.remove('hidden'); 
+                viewAwards.classList.add('flex');
+                awardsBadge.classList.add('hidden'); // Clear notification
+            } else if (tab === 'style') {
+                btnTabStyle.className = activeTabClass;
+                viewStyle.classList.remove('hidden'); 
+                viewStyle.classList.add('flex');
+                renderStyleTab();
+            } else if (tab === 'other') {
+                btnTabOther.className = activeTabClass + " text-purple-400";
+                viewOther.classList.remove('hidden'); 
+                viewOther.classList.add('flex');
+            }
+        }
+        
+        btnTabProject.addEventListener('click', () => switchTab('project'));
+        btnTabReleases.addEventListener('click', () => switchTab('releases'));
+        btnTabServers.addEventListener('click', () => switchTab('servers'));
+        btnTabCorp.addEventListener('click', () => switchTab('corp'));
+        btnTabAnnounce.addEventListener('click', () => switchTab('announce'));
+        btnTabResearch.addEventListener('click', () => switchTab('research'));
+        btnTabRivals.addEventListener('click', () => switchTab('rivals'));
+        btnTabAwards.addEventListener('click', () => switchTab('awards'));
+        btnTabStyle.addEventListener('click', () => switchTab('style'));
+        btnTabOther.addEventListener('click', () => switchTab('other'));
+
+        // Store Tabs Events
+        function switchStoreTab(tab) {
+            activeStoreTab = tab;
+            const activeClass = "flex-1 py-1.5 text-xs font-bold text-blue-400 bg-slate-700";
+            const inactiveClass = "flex-1 py-1.5 text-xs font-bold text-slate-400 hover:bg-slate-700/50 transition-colors";
+            
+            btnStoreClicks.className = tab === 'clicks' ? activeClass : inactiveClass;
+            btnStorePeople.className = tab === 'people' ? activeClass : inactiveClass;
+            btnStoreMachine.className = tab === 'machine' ? activeClass : inactiveClass;
+            
+            renderUpgrades();
+        }
+        
+        btnStoreClicks.addEventListener('click', () => switchStoreTab('clicks'));
+        btnStorePeople.addEventListener('click', () => switchStoreTab('people'));
+        btnStoreMachine.addEventListener('click', () => switchStoreTab('machine'));
+
+        // Modal Events
+        btnEditStudio.addEventListener('click', () => {
+            inputStudioName.value = state.studioName;
+            modalRename.classList.remove('hidden');
+            inputStudioName.focus();
+        });
+
+        btnCancelRename.addEventListener('click', () => {
+            modalRename.classList.add('hidden');
+        });
+
+        if (btnClosePixelPanic) {
+            btnClosePixelPanic.addEventListener('click', () => {
+                modalPixelPanic.classList.add('hidden');
+                modalPixelPanic.classList.remove('flex');
+            });
+        }
+
+        btnConfirmRename.addEventListener('click', () => {
+            let newName = inputStudioName.value.trim();
+            if (newName) {
+                if (newName.toLowerCase() === 'begining') {
+                    newName = "everyone's got to start somewhere";
+                    playSound('success');
+                } else if (newName.toLowerCase() === 'pixel panic') {
+                    playSound('success');
+                    modalPixelPanic.classList.remove('hidden');
+                    modalPixelPanic.classList.add('flex');
+                }
+
+                state.studioName = newName;
+                elStudioName.textContent = newName;
+                logConsole(`Studio renamed to "${newName}"`, "text-blue-300 font-bold");
+                
+                // Secret Theme Checker
+                const checkName = newName.toLowerCase();
+                const secretThemes = ['retro', 'old', 'neon'];
+                if (secretThemes.includes(checkName)) {
+                    if (!state.unlockedThemes.includes(checkName)) {
+                        state.unlockedThemes.push(checkName);
+                        showToast("Secret Theme Unlocked!", `You discovered the hidden "${checkName}" styling!`);
+                        playSound('release');
+                    }
+                    applyTheme(checkName);
+                }
+
+                if (newName === "c0ntrol0fc0de" && !state.hackerMode) {
+                    activateHackerMode();
+                }
+
+                if(btnSave) saveGame(false); // Quick save
+            }
+            modalRename.classList.add('hidden');
+        });
+
+        // Allow pressing Enter to save name
+        inputStudioName.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') btnConfirmRename.click();
+        });
+
+        // --- BUTTON BINDINGS ---
+        btnCode.addEventListener('click', (e) => {
+            writeCode(state.clickPower * state.ascension.codeMult, true, e);
+        });
+
+        btnDebug.addEventListener('click', (e) => {
+            squashBugs(true, e);
+        });
+
+        btnOmni.addEventListener('click', (e) => {
+            writeCode(state.clickPower * state.ascension.codeMult, true, e);
+            squashBugs(true, e);
+        });
+
+        btnCollectOther.addEventListener('click', () => {
+            if (state.otherStudioCash > 0) {
+                playSound('buy');
+                state.money += state.otherStudioCash;
+                state.stats.totalMoneyEarned += state.otherStudioCash;
+                logConsole(`Collected ${formatMoney(state.otherStudioCash)} from Subsidiary Studio!`, "text-green-400 font-bold");
+                state.otherStudioCash = 0;
+                updateUI();
+            } else {
+                playSound('error');
+            }
+        });
+
+        btnAscend.addEventListener('click', () => {
+            if (state.money >= 10000000 && state.fans >= 1000000) {
+                startAscension();
+            }
+        });
+
+        btnRelease.addEventListener('click', () => {
+            releaseGame();
+        });
+        
+        const btnSave = document.getElementById('btn-save');
+        if (btnSave) {
+            btnSave.addEventListener('click', () => saveGame(false));
+        }
+
+        // --- ASCENSION LOGIC ---
+        const ascScreen = document.getElementById('ascension-screen');
+        const ascText = document.getElementById('ascension-text');
+        const ascChoices = document.getElementById('ascension-choices');
+        const ascUiContainer = document.getElementById('asc-ui-container');
+        const elApCount = document.getElementById('ui-ap-count');
+        const btnAscTabMults = document.getElementById('btn-asc-tab-mults');
+        const btnAscTabCorp = document.getElementById('btn-asc-tab-corp');
+        const ascCorp = document.getElementById('ascension-corp');
+
+        function startAscension() {
+            state.ap += 1; // Reward 1 AP
+            if(btnSave) saveGame(false);
+
+            document.querySelector('header').classList.add('hidden');
+            document.querySelector('main').classList.add('hidden');
+            ascScreen.classList.remove('hidden');
+            ascScreen.classList.add('flex');
+            
+            ascText.innerHTML = "";
+            ascChoices.innerHTML = "";
+            ascCorp.innerHTML = "";
+            ascUiContainer.classList.add('hidden');
+            ascUiContainer.classList.remove('flex');
+            
+            ascChoices.classList.add('hidden', 'opacity-0');
+            ascChoices.classList.remove('opacity-100');
+            ascCorp.classList.add('hidden', 'opacity-0');
+            ascCorp.classList.remove('opacity-100');
+            
+            // Default to mults tab
+            btnAscTabMults.className = "px-6 py-2 border-2 border-green-500 bg-green-900 text-white font-bold rounded";
+            btnAscTabCorp.className = "px-6 py-2 border-2 border-green-500/50 text-green-500 font-bold rounded hover:bg-green-900/50";
+
+            let textToType = "> (run.sell = true)\n> ap rewarded: +1\n> access ascension terminal_";
+            let i = 0;
+            
+            playSound('tech');
+            
+            function typeWriter() {
+                if (i < textToType.length) {
+                    let char = textToType.charAt(i);
+                    ascText.innerHTML = textToType.substring(0, i+1).replace(/\n/g, '<br>');
+                    if (char !== ' ' && char !== '\n' && i % 2 === 0) playSound('code');
+                    i++;
+                    setTimeout(typeWriter, 60);
+                } else {
+                    ascUiContainer.classList.remove('hidden');
+                    ascUiContainer.classList.add('flex');
+                    elApCount.textContent = state.ap;
+                    showAscensionChoices();
+                    renderCorpTiers();
+                }
+            }
+            
+            setTimeout(typeWriter, 1000);
+        }
+
+        btnAscTabMults.addEventListener('click', () => {
+            playSound('buy');
+            btnAscTabMults.className = "px-6 py-2 border-2 border-green-500 bg-green-900 text-white font-bold rounded";
+            btnAscTabCorp.className = "px-6 py-2 border-2 border-green-500/50 text-green-500 font-bold rounded hover:bg-green-900/50";
+            ascChoices.classList.remove('hidden');
+            ascCorp.classList.add('hidden');
+            setTimeout(() => { ascChoices.classList.replace('opacity-0', 'opacity-100'); ascCorp.classList.replace('opacity-100', 'opacity-0'); }, 50);
+        });
+
+        btnAscTabCorp.addEventListener('click', () => {
+            playSound('buy');
+            btnAscTabCorp.className = "px-6 py-2 border-2 border-green-500 bg-green-900 text-white font-bold rounded";
+            btnAscTabMults.className = "px-6 py-2 border-2 border-green-500/50 text-green-500 font-bold rounded hover:bg-green-900/50";
+            ascCorp.classList.remove('hidden');
+            ascChoices.classList.add('hidden');
+            setTimeout(() => { ascCorp.classList.replace('opacity-0', 'opacity-100'); ascChoices.classList.replace('opacity-100', 'opacity-0'); }, 50);
+        });
+        
+        function renderCorpTiers() {
+            ascCorp.innerHTML = '';
+            const tiers = [
+                { id: 0, cost: 1, text: 'Tier 1', desc: '+20% Fan Growth' },
+                { id: 1, cost: 1, text: 'Tier 2', desc: '+5 Free RP per run' },
+                { id: 2, cost: 2, text: 'Tier 3', desc: '-10% Bug & Hack Chance' },
+                { id: 3, cost: 3, text: 'Tier 4', desc: 'Unlock Omni-Button' },
+                { id: 4, cost: 5, text: 'Tier 5', desc: 'Unlock Subsidiary Studio' }
+            ];
+
+            tiers.forEach((t, index) => {
+                const isUnlocked = state.corpTiers[index];
+                const canAfford = state.ap >= t.cost && (index === 0 || state.corpTiers[index-1]);
+                
+                const btn = document.createElement('button');
+                btn.className = `p-4 border-2 rounded-xl transition-all flex flex-col items-center justify-center gap-2 text-center h-full
+                    ${isUnlocked ? 'border-purple-500 bg-purple-900/40 text-purple-300 shadow-[0_0_15px_rgba(168,85,247,0.3)]' 
+                    : canAfford ? 'border-green-500 bg-green-950/30 hover:bg-green-900/80 text-green-400 hover:scale-105 cursor-pointer shadow-[0_0_15px_rgba(34,197,94,0.2)]' 
+                    : 'border-slate-700 bg-slate-900/50 text-slate-500 cursor-not-allowed'}`;
+                
+                btn.innerHTML = `
+                    <div class="font-bold text-lg">${t.text}</div>
+                    <div class="text-sm ${isUnlocked ? 'text-purple-200' : ''}">${t.desc}</div>
+                    ${!isUnlocked ? `<div class="mt-2 text-xs font-mono bg-black/50 px-2 py-1 rounded">Cost: ${t.cost} AP</div>` : '<div class="mt-2 text-xs font-mono text-purple-400">UNLOCKED</div>'}
+                `;
+                
+                btn.onclick = () => {
+                    if (!isUnlocked && canAfford) {
+                        playSound('success');
+                        state.ap -= t.cost;
+                        state.corpTiers[index] = true;
+                        elApCount.textContent = state.ap;
+                        renderCorpTiers();
+                        if (btnSave) saveGame(false);
+                    } else if (!isUnlocked) {
+                        playSound('error');
+                    }
+                };
+                ascCorp.appendChild(btn);
+            });
+        }
+
+        function showAscensionChoices() {
+            ascChoices.innerHTML = '';
+            
+            const pool = [
+                { id: 'code', text: 'x2 Base Code Gen', apply: () => state.ascension.codeMult *= 2 },
+                { id: 'rev', text: 'x2 Global Revenue', apply: () => state.ascension.revMult *= 2 },
+                { id: 'bug', text: 'x3 Bug Fix Speed', apply: () => state.ascension.bugMult *= 3 },
+                { id: 'fans', text: 'x2 Fan Growth', apply: () => state.ascension.fanMult *= 2 },
+                { id: 'rp', text: 'Start with 10 RP', apply: () => state.rp += 10 }
+            ];
+
+            const shuffled = pool.sort(() => 0.5 - Math.random());
+            const selected = shuffled.slice(0, 3);
+
+            selected.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = "p-8 border-2 border-green-500 bg-green-950/30 hover:bg-green-900/80 text-green-400 font-bold rounded-xl transition-all transform hover:scale-105 shadow-[0_0_20px_rgba(34,197,94,0.2)] hover:shadow-[0_0_30px_rgba(34,197,94,0.6)] flex flex-col items-center justify-center gap-4 text-center";
+                btn.innerHTML = `<span class="text-2xl">✨</span><span class="text-xl">${choice.text}</span>`;
+                btn.onclick = () => finishAscension(choice);
+                ascChoices.appendChild(btn);
+            });
+
+            ascChoices.classList.remove('hidden');
+            setTimeout(() => {
+                ascChoices.classList.replace('opacity-0', 'opacity-100');
+            }, 100);
+        }
+
+        function finishAscension(choice) {
+            playSound('success');
+            
+            // Reset base stats
+            state.money = 0;
+            state.fans = 0;
+            state.loc = 0;
+            state.bugs = 0;
+            state.gamesReleased = 0;
+            state.releasedGames = [];
+            
+            state.clickPower = 1;
+            state.debugPower = 1;
+            state.idleLoc = 0;
+            state.idleDebug = 0;
+            state.idleHackFix = 0;
+            state.bugChance = 0.15;
+            state.revenueMultiplier = 1;
+            
+            state.minLocToRelease = 50;
+            state.servers = 0;
+            state.serverCost = 5000;
+            state.isPublic = false;
+            state.equity = 100;
+            state.stockPrice = 10.00;
+            
+            state.bonusFansMult = 0;
+            state.bonusRevMult = 0;
+            state.cdHype = 0;
+            state.cdTest = 0;
+            state.cdDesp = 0;
+            
+            // Apply choice
+            choice.apply(); 
+            
+            // Reset RP (unless RP was the chosen perk)
+            let startingRp = choice.id === 'rp' ? state.rp : 0;
+            // TIER 2 CORP: +5 Free RP
+            if (state.corpTiers && state.corpTiers[1]) startingRp += 5;
+            state.rp = startingRp;
+            
+            state.rpCost = 1000000;
+            state.techCodeMult = 1;
+            state.techRevMult = 1;
+            state.techBugMult = 1;
+            
+            state.acquiredRevPerSec = 0;
+            state.acquiredFansPerSec = 0;
+            state.studiosAcquired = 0;
+            
+            state.hackerMode = false;
+            
+            // Reset Upgrades to 0
+            for (let key in upgrades) {
+                upgrades[key].count = 0;
+            }
+            
+            // Reset UI
+            ascScreen.classList.add('hidden');
+            ascScreen.classList.remove('flex');
+            document.querySelector('header').classList.remove('hidden');
+            document.querySelector('main').classList.remove('hidden');
+            
+            terminalLog.innerHTML = `
+                <p class="text-green-400">> System re-initialized.</p>
+                <p class="text-green-300">> Welcome back. Your permanent multipliers are active.</p>
+            `;
+            
+            generatedRivals = [];
+            generateRivals();
+            switchTab('project');
+            logConsole(`ASCENSION COMPLETE. The studio has been sold. A new era begins.`, "text-yellow-400 font-bold");
+            
+            // Re-apply standard theme if they were in hacker mode before
+            if (state.currentTheme === 'default') {
+                document.body.className = document.body.className.replace(/\btheme-\S+/g, '');
+                document.body.classList.remove('hacker-theme');
+            }
+            
+            updateUI();
+            renderUpgrades();
+            renderReleases();
+            
+            if (typeof saveGame === "function") saveGame(false);
+        }
+
+        // --- INIT ---
+        generateRivals();
+        renderUpgrades();
+        renderAwards();
+        renderStyleTab();
+        applyTheme(state.currentTheme);
+        updateUI();
+        
+        // Start animation loop
+        requestAnimationFrame(gameLoop);
+
+        // Initialize Cloud Save
+        initCloudSave();
+
+    </script>
+</body>
+</html>
